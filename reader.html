@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雙語對照閱讀器</title>
+<style>
+  :root{
+    --bg:#f6f3ec; --panel:#fffdf8; --ink:#2a2622; --muted:#8a8278;
+    --rule:#e4ddcf; --accent:#9a6a2f; --hl:#ffe08a; --hl-strong:#ffca4d;
+    --dim:0.26; --loose:#c98a3a;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#16140f; --panel:#1e1b15; --ink:#e9e2d4; --muted:#8f877a;
+      --rule:#312c22; --accent:#d9a45a; --hl:#4a3c1c; --hl-strong:#6d5416;
+      --dim:0.30; --loose:#a9762f;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:'Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+    display:flex; flex-direction:column; height:100vh; overflow:hidden;
+  }
+  header{
+    padding:10px 20px; border-bottom:1px solid var(--rule);
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  }
+  header h1{font-size:15px; margin:0; font-weight:600; white-space:nowrap}
+  select{
+    font:inherit; font-size:13px; color:var(--ink); background:var(--panel);
+    border:1px solid var(--rule); border-radius:7px; padding:5px 9px; cursor:pointer; max-width:44vw;
+  }
+  .toolbar{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap}
+  .toolbar button{
+    font:inherit; font-size:12.5px; color:var(--ink); background:var(--panel);
+    border:1px solid var(--rule); border-radius:7px; padding:5px 11px; cursor:pointer;
+  }
+  .toolbar button:hover{border-color:var(--accent)}
+  .toolbar button.on{background:var(--hl); border-color:var(--hl-strong)}
+
+  main{flex:1; display:flex; min-height:0}
+  .col{flex:1; min-width:0; overflow-y:auto; padding:30px clamp(18px,4.5vw,60px) 90px; line-height:1.9; scroll-behavior:auto}
+  .col + .col{border-left:1px solid var(--rule)}
+  .col .label{font-size:11px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); margin-bottom:18px; font-family:system-ui,sans-serif}
+  .flow{white-space:pre-wrap}
+  .lang-zh .flow{font-family:'Songti SC','STSong','Noto Serif CJK SC','Source Han Serif SC',serif; font-size:1.06em; line-height:2.05}
+  .lang-en .flow{font-size:1.02em}
+
+  .seg{border-radius:4px; transition:background .12s, opacity .12s; cursor:default}
+  .seg[data-conf="loose"]{text-decoration:underline; text-decoration-style:dotted;
+    text-decoration-color:color-mix(in srgb, var(--loose) 55%, transparent); text-underline-offset:4px}
+  body.show-all .seg{background:var(--tint)}
+  body.has-active .seg{opacity:var(--dim)}
+  body.has-active .seg.active{opacity:1; background:var(--hl); box-shadow:0 0 0 2px var(--hl)}
+  body.has-active .seg.active[data-conf="loose"]{background:var(--hl-strong)}
+  body.locked .seg.active{outline:1px dashed var(--accent); outline-offset:2px}
+
+  footer{border-top:1px solid var(--rule); background:var(--panel); padding:8px 20px;
+    font-family:system-ui,sans-serif; font-size:12px; color:var(--muted); display:flex; gap:16px; align-items:center}
+  footer .status{color:var(--ink)}
+  footer .tag{font-size:10.5px; padding:1px 7px; border-radius:20px; border:1px solid var(--rule)}
+  footer .tag.gold{color:var(--accent); border-color:color-mix(in srgb,var(--accent) 40%,transparent)}
+  footer .tag.loose{color:var(--loose); border-color:color-mix(in srgb,var(--loose) 45%,transparent)}
+  footer .spacer{margin-left:auto}
+
+  #err{position:fixed; inset:0; background:var(--bg); display:none; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:40px; gap:14px; z-index:10}
+  #err code{background:var(--panel); border:1px solid var(--rule); border-radius:8px; padding:10px 14px;
+    font-size:14px; display:inline-block; color:var(--accent)}
+  #err .muted{color:var(--muted); font-size:13px; max-width:520px; line-height:1.7; font-family:system-ui,sans-serif}
+
+  @media (max-width:720px){
+    main{flex-direction:column}
+    .col + .col{border-left:none; border-top:1px solid var(--rule)}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>雙語對照</h1>
+  <select id="bookSel" title="選擇書"></select>
+  <select id="chapSel" title="選擇章"></select>
+  <div class="toolbar">
+    <button id="btnSync" class="on" title="錨在對齊珠上同步捲動（非百分比）">同步捲動</button>
+    <button id="btnAll" title="為每顆對齊珠上底色，看整體對齊結構">顯示全部對齊</button>
+    <button id="btnSwap" title="左右對調">⇄ 對調</button>
+  </div>
+</header>
+
+<main id="reader">
+  <section class="col" id="colL"><div class="label" id="labL"></div><div class="flow" id="flowL"></div></section>
+  <section class="col" id="colR"><div class="label" id="labR"></div><div class="flow" id="flowR"></div></section>
+</main>
+
+<footer>
+  <span class="status" id="status">把游標移到任一句 —— 另一譯本對應句子一起高亮；點一下可鎖定並置中對照。</span>
+  <span class="spacer"></span>
+  <span id="meta"></span>
+</footer>
+
+<div id="err">
+  <div style="font-size:18px">需要用本機伺服器開啟</div>
+  <div class="muted">瀏覽器不允許 <code>file://</code> 頁面 fetch 本機 JSON。<br>在 <b>translation-reader/</b> 資料夾執行下面指令,再開連結:</div>
+  <code>python3 -m http.server 8000</code>
+  <div class="muted">然後瀏覽 <b>http://localhost:8000/reader.html</b></div>
+</div>
+
+<script>
+const body = document.body;
+const colL = document.getElementById('colL'), colR = document.getElementById('colR');
+const flowL = document.getElementById('flowL'), flowR = document.getElementById('flowR');
+const labL = document.getElementById('labL'), labR = document.getElementById('labR');
+const statusEl = document.getElementById('status'), metaEl = document.getElementById('meta');
+const bookSel = document.getElementById('bookSel'), chapSel = document.getElementById('chapSel');
+
+let manifest=null, curBook=null, curBeads=[], lockedBead=null, syncOn=true;
+let driver=null;   // the column the user is physically scrolling; programmatic scrolls never sync back
+const tint = i => `hsl(${(i*47)%360} 70% 50% / .16)`;
+const DEFAULT_STATUS = '把游標移到任一句 —— 另一譯本對應句子一起高亮；點一下可鎖定並置中對照。';
+
+async function boot(){
+  try{
+    manifest = await (await fetch('data/manifest.json',{cache:'no-store'})).json();
+  }catch(e){ document.getElementById('err').style.display='flex'; return; }
+  manifest.books.forEach((b,i)=>{
+    const o=document.createElement('option'); o.value=i; o.textContent=b.title; bookSel.appendChild(o);
+  });
+  bookSel.addEventListener('change', ()=>selectBook(+bookSel.value));
+  chapSel.addEventListener('change', ()=>loadChapter());
+  selectBook(0);
+}
+
+function selectBook(i){
+  curBook = manifest.books[i];
+  labL.textContent = curBook.left.label;
+  labR.textContent = curBook.right.label;
+  colL.className = 'col lang-'+curBook.left.lang;
+  colR.className = 'col lang-'+curBook.right.lang;
+  chapSel.innerHTML='';
+  curBook.chapters.forEach((c,j)=>{
+    const o=document.createElement('option'); o.value=j; o.textContent=c.title; chapSel.appendChild(o);
+  });
+  loadChapter();
+}
+
+async function loadChapter(){
+  const ch = curBook.chapters[+chapSel.value || 0];
+  let data;
+  try{ data = await (await fetch('data/'+ch.file,{cache:'no-store'})).json(); }
+  catch(e){ document.getElementById('err').style.display='flex'; return; }
+  curBeads = data.beads;
+  render(curBook.left.lang, curBook.right.lang);
+}
+
+function render(langL, langR){
+  flowL.innerHTML=''; flowR.innerHTML=''; lockedBead=null; body.classList.remove('locked','has-active');
+  curBeads.forEach((b,i)=>{
+    for(const [flow,lang] of [[flowL,langL],[flowR,langR]]){
+      const s=document.createElement('span');
+      s.className='seg'; s.dataset.bead=b.id; s.dataset.conf=b.conf;
+      s.style.setProperty('--tint',tint(i)); s.textContent=b[lang];
+      flow.appendChild(s);
+    }
+  });
+  colL.scrollTop=0; colR.scrollTop=0; setActive(null);
+}
+
+/* ---- highlight ---- */
+function beadStats(id){
+  const b=curBeads.find(x=>x.id===id);
+  const label = s => {                              // verse (has line breaks) → 行; prose → 句
+    const core = s.replace(/^\n+/,'');
+    if(/\n/.test(core)) return (core.split('\n').filter(x=>x.trim()).length || 1) + ' 行';
+    return ((core.match(/[。！？；.!?]/g)||[]).length || 1) + ' 句';
+  };
+  return { L:label(b[curBook.left.lang]), R:label(b[curBook.right.lang]), conf:b.conf, score:b.score };
+}
+function setActive(id){
+  document.querySelectorAll('.seg.active').forEach(s=>s.classList.remove('active'));
+  if(id){
+    document.querySelectorAll(`.seg[data-bead="${id}"]`).forEach(s=>s.classList.add('active'));
+    body.classList.add('has-active');
+    const st=beadStats(id);
+    statusEl.textContent = `${st.L}　⟷　${st.R}`;
+    const sc = typeof st.score==='number' ? ` · ${st.score.toFixed(2)}` : '';
+    metaEl.innerHTML = st.conf==='loose'
+      ? `<span class="tag loose">approximate${sc}</span>`
+      : `<span class="tag gold">aligned${sc}</span>`;
+  }else{
+    body.classList.remove('has-active');
+    statusEl.textContent = DEFAULT_STATUS; metaEl.textContent='';
+  }
+}
+document.getElementById('reader').addEventListener('mouseover', e=>{
+  if(lockedBead) return;
+  const s=e.target.closest('.seg'); setActive(s?s.dataset.bead:null);
+});
+document.getElementById('reader').addEventListener('mouseleave', ()=>{ if(!lockedBead) setActive(null); }, true);
+document.getElementById('reader').addEventListener('click', e=>{
+  const s=e.target.closest('.seg');
+  if(s && lockedBead===s.dataset.bead){ lockedBead=null; body.classList.remove('locked'); setActive(null); }
+  else if(s){ lockedBead=s.dataset.bead; body.classList.add('locked'); setActive(lockedBead); centerBoth(lockedBead); }
+  else { lockedBead=null; body.classList.remove('locked'); setActive(null); }
+});
+
+/* ---- anchor-based sync scroll ---- */
+function anchorOf(col){
+  const top=col.getBoundingClientRect().top;
+  for(const s of col.querySelectorAll('.seg')){
+    const r=s.getBoundingClientRect();
+    if(r.bottom-top > 2) return { id:s.dataset.bead, delta:r.top-top };
+  }
+  return null;
+}
+for(const col of [colL,colR]){
+  col.addEventListener('pointerenter', ()=>{ driver=col; });
+  col.addEventListener('wheel',      ()=>{ driver=col; }, {passive:true});
+  col.addEventListener('touchstart', ()=>{ driver=col; }, {passive:true});
+}
+function sync(src,dst){
+  if(!syncOn || driver!==src) return;              // only the user-driven column syncs; echoes are ignored
+  const a=anchorOf(src); if(!a) return;
+  const t=dst.querySelector(`.seg[data-bead="${a.id}"]`); if(!t) return;
+  const cur=t.getBoundingClientRect().top - dst.getBoundingClientRect().top;
+  const delta=cur - a.delta;
+  if(Math.abs(delta) < 2) return;                  // dead-band: swallow sub-pixel disagreement
+  dst.scrollTop += delta;
+}
+function centerBoth(id){
+  driver=null;                                     // deliberate positioning; suppress sync echoes
+  for(const col of [colL,colR]){
+    const t=col.querySelector(`.seg[data-bead="${id}"]`); if(!t) continue;
+    const off=t.getBoundingClientRect().top - col.getBoundingClientRect().top;
+    col.scrollTop += off - col.clientHeight*0.4;
+  }
+}
+colL.addEventListener('scroll', ()=>sync(colL,colR));
+colR.addEventListener('scroll', ()=>sync(colR,colL));
+
+/* ---- toolbar ---- */
+const btnSync=document.getElementById('btnSync'), btnAll=document.getElementById('btnAll');
+btnSync.addEventListener('click', ()=>{ syncOn=!syncOn; btnSync.classList.toggle('on',syncOn); });
+btnAll.addEventListener('click', ()=>{ body.classList.toggle('show-all'); btnAll.classList.toggle('on'); });
+document.getElementById('btnSwap').addEventListener('click', ()=>{
+  const m=document.getElementById('reader');
+  m.style.flexDirection = m.style.flexDirection==='row-reverse' ? 'row' : 'row-reverse';
+});
+
+boot();
+</script>
+</body>
+</html>

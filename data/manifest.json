@@ -1,0 +1,54 @@
+{
+  "books": [
+    {
+      "id": "odyssey",
+      "title": "The Odyssey · 奥德赛",
+      "left": {
+        "lang": "en",
+        "label": "English · Emily Wilson (2017)"
+      },
+      "right": {
+        "lang": "zh",
+        "label": "中译 · 杨宪益《奥德修纪》"
+      },
+      "note": "英诗体 ⟷ 中韵文序诗＋散文（verse↔prose）",
+      "chapters": [
+        {
+          "id": "book-01",
+          "title": "卷一 · 序诗与开头",
+          "file": "odyssey/book-01.json"
+        },
+        {
+          "id": "book-01-auto",
+          "title": "卷一 · 自動 (Bertalign)",
+          "file": "odyssey/book-01.auto.json"
+        }
+      ]
+    },
+    {
+      "id": "gulag",
+      "title": "The Gulag Archipelago · 古拉格群岛",
+      "left": {
+        "lang": "en",
+        "label": "English · Whitney & Willetts 译"
+      },
+      "right": {
+        "lang": "zh",
+        "label": "中译 · 《古拉格群岛》"
+      },
+      "note": "散文 ⟷ 散文，近乎逐句对应（prose↔prose）",
+      "chapters": [
+        {
+          "id": "part1-ch01",
+          "title": "第一部 第一章 · 逮捕（开头）",
+          "file": "gulag/part1-ch01.json"
+        },
+        {
+          "id": "part1-ch01-auto",
+          "title": "第一部 第一章 · 逮捕 · 自動 (Bertalign)",
+          "file": "gulag/part1-ch01.auto.json"
+        }
+      ]
+    }
+  ]
+}

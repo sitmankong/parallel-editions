@@ -1,0 +1,55 @@
+# macOS metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Local editor and assistant settings
+.claude/settings.local.json
+.idea/
+.vscode/
+*.swp
+*~
+
+# Python virtual environments and caches
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Python build and packaging output
+build/
+dist/
+*.egg-info/
+pip-wheel-metadata/
+
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+.cache/
+
+# Large local model artifacts
+*.bin
+*.ckpt
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Source ebooks are local inputs; generated reader data lives in data/.
+book/
