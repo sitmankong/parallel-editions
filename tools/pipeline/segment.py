@@ -29,8 +29,7 @@ def split_zh_block(text):
 _EN_INNER = re.compile(r"[.!?…][”’\"')\]]*\s+(?=[A-Z“‘\"'])")
 
 def _resplit_long(flat, a, b, limit=280):
-    """pysbd keeps whole quoted speeches as one 'sentence'; Homeric speeches run for
-    dozens of lines. Split long spans internally at terminal punctuation."""
+    """Split unusually long quoted spans internally at terminal punctuation."""
     if b - a <= limit:
         return [[a, b]]
     out, start = [], a

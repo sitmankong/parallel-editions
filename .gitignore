@@ -53,3 +53,6 @@ pip-wheel-metadata/
 
 # Source ebooks are local inputs; generated reader data lives in data/.
 book/
+
+# Generated normalization caches and run reports.
+work/

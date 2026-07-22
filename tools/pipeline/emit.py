@@ -45,16 +45,16 @@ def to_reader_json(pair, chapter, title, en_sents, zh_sents, beads, scores, loos
                      "aligner": "bertalign-labse", "loose_below": loose_below},
             "beads": recs}
 
-def write_auto(pair, chapter, doc):
+def write_auto(pair, chapter, doc, data_dir=DATA):
     rel = "%s/%s.auto.json" % (pair, chapter)
-    path = os.path.join(DATA, rel)
+    path = os.path.join(data_dir, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1)
     return rel
 
-def update_manifest(pair, chapter, title, rel_file):
-    mpath = os.path.join(DATA, "manifest.json")
+def update_manifest(pair, chapter, title, rel_file, data_dir=DATA):
+    mpath = os.path.join(data_dir, "manifest.json")
     with open(mpath, encoding="utf-8") as f:
         manifest = json.load(f)
     for book in manifest["books"]:
@@ -68,5 +68,48 @@ def update_manifest(pair, chapter, title, rel_file):
                 chapters[i] = entry; break
         else:
             chapters.append(entry)
+    with open(mpath, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+
+def write_chapter(book_id, chapter_id, doc, data_dir=DATA):
+    """Write a production chapter without the legacy `.auto` suffix."""
+    rel = "%s/%s.json" % (book_id, chapter_id)
+    path = os.path.join(data_dir, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(doc, f, ensure_ascii=False, indent=1)
+    return rel
+
+
+def upsert_book_manifest(book_id, title, left, right, chapters, data_dir=DATA):
+    """Add or replace one generated book while preserving other reader entries."""
+    os.makedirs(data_dir, exist_ok=True)
+    mpath = os.path.join(data_dir, "manifest.json")
+    if os.path.exists(mpath):
+        with open(mpath, encoding="utf-8") as f:
+            manifest = json.load(f)
+    else:
+        manifest = {"books": []}
+    existing = next((book for book in manifest["books"] if book["id"] == book_id), None)
+    merged_chapters = list(existing.get("chapters", [])) if existing else []
+    by_id = {chapter["id"]: i for i, chapter in enumerate(merged_chapters)}
+    for chapter in chapters:
+        if chapter["id"] in by_id:
+            merged_chapters[by_id[chapter["id"]]] = chapter
+        else:
+            by_id[chapter["id"]] = len(merged_chapters)
+            merged_chapters.append(chapter)
+    entry = {"id": book_id, "title": title,
+             "left": {"lang": "en", "label": left},
+             "right": {"lang": "zh", "label": right},
+             "note": "Calibre OEB · LaBSE/Bertalign · optional Ollama refine",
+             "chapters": merged_chapters}
+    for i, book in enumerate(manifest["books"]):
+        if book["id"] == book_id:
+            manifest["books"][i] = entry
+            break
+    else:
+        manifest["books"].append(entry)
     with open(mpath, "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)

@@ -1,98 +1,238 @@
 # -*- coding: utf-8 -*-
-"""Automated alignment pipeline: EPUB -> segment -> Bertalign DP -> (optional LLM
-refine) -> reader bead JSON.
+"""Book-agnostic bilingual EPUB alignment pipeline.
 
-  .venv/bin/python tools/pipeline/run.py --pair odyssey --chapter book-01 --eval
-  .venv/bin/python tools/pipeline/run.py --pair gulag --chapter part1-ch01 \
-      --refine --llm-provider openai --llm-base-url http://localhost:11434/v1 --llm-model qwen3:8b
+Example:
+    .venv/bin/python tools/pipeline/run.py \
+    --en english.epub --zh chinese.epub --book-id my-book \
+    --chapter part1-ch01 --refine --llm-model qwen3.5:9b
 """
-import os, sys, argparse, collections
+from __future__ import annotations
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import extract, segment, emit, evalgold
+import argparse
+import collections
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PROJECT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+
+import emit
+import evalgold
+import ingest
+import pairing
 import refine as refine_mod
+import segment
+
+
+def slug(value):
+    out = re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
+    return out[:80] or "book"
+
+
+def llm_client(args):
+    if args.llm_provider == "ollama":
+        return refine_mod.OllamaClient(
+            args.llm_base_url, args.llm_model,
+            num_predict=args.llm_num_predict, num_ctx=args.llm_num_ctx,
+            timeout=args.llm_timeout)
+    if args.llm_provider == "anthropic":
+        key = os.environ.get(args.llm_api_key_env or "ANTHROPIC_API_KEY")
+        if not key:
+            raise SystemExit("no API key in env for anthropic provider")
+        return refine_mod.AnthropicClient(args.llm_model, key)
+    key = os.environ.get(args.llm_api_key_env) if args.llm_api_key_env else None
+    return refine_mod.OpenAICompatClient(args.llm_base_url, args.llm_model, key)
+
+
+def section_lookup(structure):
+    return {s["id"]: s for s in structure["sections"]}
+
+
+def blocks_for(ids, lookup):
+    """Flatten selected section body blocks into segment.py's lossless block form."""
+    result = []
+    for section_id in ids:
+        for block in lookup[section_id]["blocks"]:
+            result.append({"text": block["text"],
+                           "sep": "" if not result else "\n\n",
+                           "is_verse": False})
+    return result
+
+
+def refine_alignment(args, client, aligner, beads, scores, en_flat, zh_flat):
+    windows = refine_mod.build_windows(beads, scores, args.loose_below)
+    print("   %d window(s) to refine" % len(windows))
+    accepted = 0
+    embed_fn = lambda texts: aligner.model.encode(
+        texts, normalize_embeddings=True, show_progress_bar=False)
+    for a, b in reversed(windows):
+        window = beads[a:b + 1]
+        en_idx = [i for bead in window for i in bead[0]]
+        zh_idx = [i for bead in window for i in bead[1]]
+        local = [([en_idx.index(i) + 1 for i in bead[0]],
+                  [zh_idx.index(i) + 1 for i in bead[1]]) for bead in window]
+        ok, groups, log = refine_mod.refine_window(
+            client, embed_fn,
+            [en_flat[i] for i in en_idx], [zh_flat[i] for i in zh_idx], local)
+        for line in log:
+            print("   [%d-%d] %s" % (a, b, line))
+        if ok:
+            beads[a:b + 1] = [
+                ([en_idx[i - 1] for i in group["en"]],
+                 [zh_idx[i - 1] for i in group["zh"]]) for group in groups]
+            accepted += 1
+    print("   accepted %d/%d windows" % (accepted, len(windows)))
+    return beads, aligner.score_beads(beads, en_flat, zh_flat)
+
+
+def parse_args():
+    ap = argparse.ArgumentParser(description="Align an English EPUB with its Chinese translation")
+    ap.add_argument("--en", required=True, help="English EPUB")
+    ap.add_argument("--zh", required=True, help="Chinese EPUB")
+    ap.add_argument("--book-id", help="stable output id (default: English filename)")
+    ap.add_argument("--work-dir", default=os.path.join(PROJECT, "work"))
+    ap.add_argument("--data-dir", default=os.path.join(PROJECT, "data"))
+    ap.add_argument("--calibre", help="path to ebook-convert")
+    ap.add_argument("--force-ingest", action="store_true")
+    ap.add_argument("--force-profile", action="store_true")
+    ap.add_argument("--prepare-only", action="store_true",
+                    help="stop after structure extraction and chapter pairing")
+    ap.add_argument("--chapter", action="append",
+                    help="pair id to align, repeatable (for example part1-ch01)")
+    ap.add_argument("--limit", type=int, help="align at most this many selected chapters")
+    ap.add_argument("--loose-below", type=float, default=0.55)
+    ap.add_argument("--eval", action="store_true",
+                    help="evaluate against matching legacy gold data when available")
+    ap.add_argument("--refine", action="store_true", help="Ollama/LLM low-confidence pass")
+    ap.add_argument("--structure-llm", action="store_true",
+                    help="ask the configured LLM to pair chapters not matched by numbering")
+    ap.add_argument("--llm-provider", choices=["ollama", "openai", "anthropic"],
+                    default="ollama")
+    ap.add_argument("--llm-base-url", default="http://localhost:11434")
+    ap.add_argument("--llm-model", default="qwen3.5:9b")
+    ap.add_argument("--llm-num-predict", type=int, default=512)
+    ap.add_argument("--llm-num-ctx", type=int, default=2048)
+    ap.add_argument("--llm-timeout", type=int, default=600)
+    ap.add_argument("--llm-api-key-env")
+    ap.add_argument("--device", choices=["mps", "cpu"], help="embedding device")
+    return ap.parse_args()
+
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--pair", required=True, choices=list(extract.PAIRS))
-    ap.add_argument("--chapter", required=True)
-    ap.add_argument("--loose-below", type=float, default=0.55)
-    ap.add_argument("--eval", action="store_true", help="score against hand-aligned gold if present")
-    ap.add_argument("--refine", action="store_true", help="LLM pass over low-confidence windows")
-    ap.add_argument("--llm-provider", choices=["openai", "anthropic"], default="openai")
-    ap.add_argument("--llm-base-url", default="http://localhost:11434/v1")
-    ap.add_argument("--llm-model", default="qwen3:8b")
-    ap.add_argument("--llm-api-key-env", default=None,
-                    help="env var holding the API key (default: ANTHROPIC_API_KEY for anthropic)")
-    args = ap.parse_args()
+    args = parse_args()
+    book_id = args.book_id or slug(Path(args.en).stem)
+    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]*", book_id) or ".." in book_id:
+        raise SystemExit("--book-id must contain only lowercase letters, digits, '.', '_' or '-'")
+    job_dir = os.path.join(os.path.abspath(args.work_dir), book_id)
+    os.makedirs(job_dir, exist_ok=True)
 
-    print("── extract + segment")
-    ch = extract.extract_chapter(args.pair, args.chapter)
-    import pysbd
-    seg_en = pysbd.Segmenter(language="en", clean=False)
-    en_sents = segment.segment(ch["en_blocks"], "en", seg_en)
-    zh_sents = segment.segment(ch["zh_blocks"], "zh")
-    segment.verify_roundtrip(ch["en_blocks"], en_sents)
-    segment.verify_roundtrip(ch["zh_blocks"], zh_sents)
-    en_flat = [segment.flat_for_embed(s["text"]) for s in en_sents]
-    zh_flat = [segment.flat_for_embed(s["text"]) for s in zh_sents]
-    print("   EN %d sentences · ZH %d sentences" % (len(en_flat), len(zh_flat)))
+    print("── calibre normalize + OEB structure")
+    en_structure = ingest.ingest_epub(
+        args.en, os.path.join(job_dir, "en"), "en", args.calibre, args.force_ingest)
+    zh_structure = ingest.ingest_epub(
+        args.zh, os.path.join(job_dir, "zh"), "zh", args.calibre, args.force_ingest)
+    print("   EN %d sections · ZH %d sections" %
+          (len(en_structure["sections"]), len(zh_structure["sections"])))
 
-    print("── LaBSE + two-step DP alignment")
+    structure_client = llm_client(args) if args.structure_llm else None
+    profile_path = os.path.join(job_dir, "structure-profile.json")
+    profile = pairing.load_or_build_profile(
+        profile_path, en_structure, zh_structure, structure_client, args.force_profile)
+    print("── %d chapter pair(s) · profile %s" % (len(profile["pairs"]), profile_path))
+    if profile.get("unpaired"):
+        print("   unpaired EN %d · ZH %d" %
+              (len(profile["unpaired"].get("en", [])), len(profile["unpaired"].get("zh", []))))
+    if args.prepare_only:
+        return
+
+    selected = profile["pairs"]
+    if args.chapter:
+        wanted = set(args.chapter)
+        selected = [pair for pair in selected if pair["id"] in wanted]
+        missing = wanted - {pair["id"] for pair in selected}
+        if missing:
+            raise SystemExit("unknown chapter pair id(s): %s" % ", ".join(sorted(missing)))
+    if args.limit is not None:
+        selected = selected[:args.limit]
+    if not selected:
+        raise SystemExit("no chapter pairs selected")
+
+    print("── load LaBSE + Bertalign")
     from bertaligner import Aligner
-    al = Aligner()
-    beads = al.align(en_flat, zh_flat)
-    beads = emit.fill_gaps(beads, len(en_flat), len(zh_flat))
-    scores = al.score_beads(beads, en_flat, zh_flat)
+    aligner = Aligner(device=args.device)
+    refine_client = llm_client(args) if args.refine else None
+    import pysbd
+    en_segmenter = pysbd.Segmenter(language="en", clean=False)
+    en_lookup, zh_lookup = section_lookup(en_structure), section_lookup(zh_structure)
+    chapter_entries, report_chapters = [], []
 
-    if args.refine:
-        print("── LLM refine (low-confidence windows)")
-        if args.llm_provider == "anthropic":
-            key = os.environ.get(args.llm_api_key_env or "ANTHROPIC_API_KEY")
-            if not key:
-                sys.exit("no API key in env for anthropic provider")
-            client = refine_mod.AnthropicClient(args.llm_model, key)
-        else:
-            key = os.environ.get(args.llm_api_key_env) if args.llm_api_key_env else None
-            client = refine_mod.OpenAICompatClient(args.llm_base_url, args.llm_model, key)
-        embed_fn = lambda texts: al.model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
-        windows = refine_mod.build_windows(beads, scores, args.loose_below)
-        print("   %d window(s) to refine" % len(windows))
-        accepted = 0
-        for a, b in reversed(windows):            # reversed: splices don't shift earlier indices
-            w_beads = beads[a:b + 1]
-            en_idx = [i for bd in w_beads for i in bd[0]]
-            zh_idx = [i for bd in w_beads for i in bd[1]]
-            local_beads = [([en_idx.index(i) + 1 for i in bd[0]],
-                            [zh_idx.index(i) + 1 for i in bd[1]]) for bd in w_beads]
-            ok, groups, log = refine_mod.refine_window(
-                client, embed_fn,
-                [en_flat[i] for i in en_idx], [zh_flat[i] for i in zh_idx], local_beads)
-            for line in log:
-                print("   [%d-%d] %s" % (a, b, line))
-            if ok:
-                new = [([en_idx[i - 1] for i in g["en"]], [zh_idx[i - 1] for i in g["zh"]])
-                       for g in groups]
-                beads[a:b + 1] = new
-                accepted += 1
-        print("   accepted %d/%d windows" % (accepted, len(windows)))
-        scores = al.score_beads(beads, en_flat, zh_flat)
+    for ordinal, pair in enumerate(selected, 1):
+        en_sections = [en_lookup[x] for x in pair["en"]]
+        zh_sections = [zh_lookup[x] for x in pair["zh"]]
+        display_title = "%s · %s" % (
+            " / ".join(s["title"] for s in en_sections),
+            " / ".join(s["title"] for s in zh_sections))
+        print("\n── [%d/%d] %s" % (ordinal, len(selected), display_title))
+        en_blocks = blocks_for(pair["en"], en_lookup)
+        zh_blocks = blocks_for(pair["zh"], zh_lookup)
+        en_sents = segment.segment(en_blocks, "en", en_segmenter)
+        zh_sents = segment.segment(zh_blocks, "zh")
+        segment.verify_roundtrip(en_blocks, en_sents)
+        segment.verify_roundtrip(zh_blocks, zh_sents)
+        en_flat = [segment.flat_for_embed(s["text"]) for s in en_sents]
+        zh_flat = [segment.flat_for_embed(s["text"]) for s in zh_sents]
+        print("   EN %d sentences · ZH %d sentences" % (len(en_flat), len(zh_flat)))
 
-    kinds = collections.Counter(
-        ("gap" if not e or not z else "%d:%d" % (len(e), len(z))) for e, z in beads)
-    loose = sum(1 for (e, z), s in zip(beads, scores) if e and z and s < args.loose_below)
-    print("── %d beads  %s" % (len(beads), dict(kinds)))
-    print("   loose(<%.2f): %d · gaps: %d" % (args.loose_below, loose, kinds.get("gap", 0)))
+        beads = aligner.align(en_flat, zh_flat)
+        beads = emit.fill_gaps(beads, len(en_flat), len(zh_flat))
+        scores = aligner.score_beads(beads, en_flat, zh_flat)
+        if refine_client:
+            beads, scores = refine_alignment(
+                args, refine_client, aligner, beads, scores, en_flat, zh_flat)
 
-    doc = emit.to_reader_json(args.pair, args.chapter, extract.PAIRS[args.pair]["chapters"][args.chapter]["title"],
-                              en_sents, zh_sents, beads, scores, args.loose_below)
-    rel = emit.write_auto(args.pair, args.chapter, doc)
-    emit.update_manifest(args.pair, args.chapter, doc["meta"]["title"], rel)
-    print("── wrote data/%s + manifest" % rel)
+        kinds = collections.Counter(
+            "gap" if not e or not z else "%d:%d" % (len(e), len(z)) for e, z in beads)
+        loose = sum(1 for (e, z), score in zip(beads, scores)
+                    if e and z and score < args.loose_below)
+        print("   %d beads · loose %d · gaps %d" %
+              (len(beads), loose, kinds.get("gap", 0)))
+        doc = emit.to_reader_json(
+            book_id, pair["id"], display_title,
+            en_sents, zh_sents, beads, scores, args.loose_below)
+        doc["meta"]["source_sections"] = {"en": pair["en"], "zh": pair["zh"]}
+        rel = emit.write_chapter(book_id, pair["id"], doc, args.data_dir)
+        chapter_entries.append({"id": pair["id"], "title": display_title, "file": rel})
+        report_chapters.append({
+            "id": pair["id"], "title": display_title,
+            "sentences": {"en": len(en_sents), "zh": len(zh_sents)},
+            "beads": len(beads), "loose": loose, "gaps": kinds.get("gap", 0),
+            "alignment_types": dict(kinds),
+        })
+        if args.eval:
+            result = evalgold.evaluate(book_id, pair["id"], en_sents, zh_sents, beads)
+            print("   eval:", result if result else "no matching gold data")
 
-    if args.eval:
-        res = evalgold.evaluate(args.pair, args.chapter, en_sents, zh_sents, beads)
-        print("── eval vs gold:", res if res else "no gold file")
+    en_meta, zh_meta = en_structure["metadata"], zh_structure["metadata"]
+    title = "%s · %s" % (en_meta.get("title") or book_id, zh_meta.get("title") or book_id)
+    emit.upsert_book_manifest(
+        book_id, title,
+        "English · " + (en_meta.get("creator") or en_meta.get("title") or "source"),
+        "中文 · " + (zh_meta.get("creator") or zh_meta.get("title") or "譯本"),
+        chapter_entries, args.data_dir)
+    report = {
+        "book_id": book_id, "profile": profile_path,
+        "inputs": {"en": en_structure["source"], "zh": zh_structure["source"]},
+        "chapters": report_chapters,
+    }
+    with open(os.path.join(job_dir, "report.json"), "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    print("\n── wrote %d chapter(s), manifest and %s" %
+          (len(chapter_entries), os.path.join(job_dir, "report.json")))
+
 
 if __name__ == "__main__":
     main()

@@ -37,6 +37,79 @@ class OpenAICompatClient:
             data = json.loads(r.read().decode("utf-8"))
         return data["choices"][0]["message"]["content"]
 
+
+class OllamaClient:
+    """Ollama's native chat API with thinking disabled and JSON constrained.
+
+    Alignment needs a short machine-readable partition, not a long reasoning
+    trace.  The native API exposes these controls more reliably than the
+    OpenAI-compatible facade.
+    """
+    def __init__(self, base_url, model, temperature=0.0, num_predict=512,
+                 num_ctx=2048, timeout=600, think=False):
+        base_url = base_url.rstrip("/")
+        if base_url.endswith("/v1"):
+            base_url = base_url[:-3]
+        self.base_url = base_url
+        self.model = model
+        self.temperature = temperature
+        self.num_predict = num_predict
+        self.num_ctx = num_ctx
+        self.timeout = timeout
+        self.think = think
+
+    def complete_json_array(self, system, user, item_schema, field="items"):
+        """Request a schema-constrained JSON array and return it unwrapped."""
+        response_schema = {
+            "type": "object",
+            "properties": {
+                field: {
+                    "type": "array",
+                    "items": item_schema,
+                },
+            },
+            "required": [field],
+            "additionalProperties": False,
+        }
+        payload = {
+            "model": self.model,
+            "stream": False,
+            "think": self.think,
+            "format": response_schema,
+            "options": {"temperature": self.temperature,
+                        "num_predict": self.num_predict,
+                        "num_ctx": self.num_ctx},
+            "messages": [{"role": "system", "content": system},
+                         {"role": "user", "content": user +
+                          "\nFor the response schema, put the requested array in the `%s` field." % field}],
+        }
+        req = urllib.request.Request(
+            self.base_url + "/api/chat",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        content = data["message"]["content"]
+        try:
+            wrapped = json.loads(content)
+            if isinstance(wrapped, dict) and isinstance(wrapped.get(field), list):
+                return json.dumps(wrapped[field], ensure_ascii=False)
+        except (TypeError, ValueError):
+            pass
+        return content
+
+    def complete(self, system, user):
+        group_item_schema = {
+            "type": "object",
+            "properties": {
+                "en": {"type": "array", "items": {"type": "integer"}},
+                "zh": {"type": "array", "items": {"type": "integer"}},
+            },
+            "required": ["en", "zh"],
+            "additionalProperties": False,
+        }
+        return self.complete_json_array(system, user, group_item_schema, "groups")
+
 class AnthropicClient:
     def __init__(self, model, api_key):
         self.model, self.api_key = model, api_key
