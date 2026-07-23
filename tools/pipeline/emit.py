@@ -6,6 +6,28 @@ import os, json
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = os.path.join(PROJECT, "data")
+MANIFEST_NAME = "manifest.json"
+EXAMPLE_MANIFEST_NAME = "manifest.example.json"
+
+
+def ensure_manifest(data_dir=DATA):
+    """Create the local manifest from the tracked example when needed."""
+    os.makedirs(data_dir, exist_ok=True)
+    manifest_path = os.path.join(data_dir, MANIFEST_NAME)
+    if os.path.exists(manifest_path):
+        return manifest_path
+    example_path = os.path.join(data_dir, EXAMPLE_MANIFEST_NAME)
+    if os.path.exists(example_path):
+        with open(example_path, encoding="utf-8") as f:
+            manifest = json.load(f)
+    else:
+        manifest = {"books": []}
+    try:
+        with open(manifest_path, "x", encoding="utf-8") as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=2)
+    except FileExistsError:
+        pass
+    return manifest_path
 
 def fill_gaps(beads, src_num, tgt_num):
     """Ensure every sentence index appears exactly once; insert 1:0 / 0:1 gap beads."""
@@ -54,7 +76,7 @@ def write_auto(pair, chapter, doc, data_dir=DATA):
     return rel
 
 def update_manifest(pair, chapter, title, rel_file, data_dir=DATA):
-    mpath = os.path.join(data_dir, "manifest.json")
+    mpath = ensure_manifest(data_dir)
     with open(mpath, encoding="utf-8") as f:
         manifest = json.load(f)
     for book in manifest["books"]:
@@ -84,13 +106,9 @@ def write_chapter(book_id, chapter_id, doc, data_dir=DATA):
 
 def upsert_book_manifest(book_id, title, left, right, chapters, data_dir=DATA):
     """Add or replace one generated book while preserving other reader entries."""
-    os.makedirs(data_dir, exist_ok=True)
-    mpath = os.path.join(data_dir, "manifest.json")
-    if os.path.exists(mpath):
-        with open(mpath, encoding="utf-8") as f:
-            manifest = json.load(f)
-    else:
-        manifest = {"books": []}
+    mpath = ensure_manifest(data_dir)
+    with open(mpath, encoding="utf-8") as f:
+        manifest = json.load(f)
     existing = next((book for book in manifest["books"] if book["id"] == book_id), None)
     merged_chapters = list(existing.get("chapters", [])) if existing else []
     by_id = {chapter["id"]: i for i, chapter in enumerate(merged_chapters)}

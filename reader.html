@@ -105,10 +105,10 @@
 </footer>
 
 <div id="err">
-  <div style="font-size:18px">需要用本機伺服器開啟</div>
-  <div class="muted">瀏覽器不允許 <code>file://</code> 頁面 fetch 本機 JSON。<br>在 <b>translation-reader/</b> 資料夾執行下面指令,再開連結:</div>
-  <code>python3 -m http.server 8000</code>
-  <div class="muted">然後瀏覽 <b>http://localhost:8000/reader.html</b></div>
+  <div id="errTitle" style="font-size:18px">需要用本機伺服器開啟</div>
+  <div id="errMessage" class="muted">瀏覽器無法載入本機 reader data。</div>
+  <code id="errCommand">python3 -m http.server 8000</code>
+  <div id="errHint" class="muted">然後瀏覽 <b>http://localhost:8000/reader.html</b></div>
 </div>
 
 <script>
@@ -124,18 +124,47 @@ let driver=null;   // the column the user is physically scrolling; programmatic 
 const tint = i => `hsl(${(i*47)%360} 70% 50% / .16)`;
 const DEFAULT_STATUS = '把游標移到任一句 —— 另一譯本對應句子一起高亮；點一下可鎖定並置中對照。';
 
+function showError(title,message,{command='',hint=''}={}){
+  document.getElementById('errTitle').textContent=title;
+  document.getElementById('errMessage').textContent=message;
+  const commandEl=document.getElementById('errCommand'), hintEl=document.getElementById('errHint');
+  commandEl.textContent=command; commandEl.style.display=command?'inline-block':'none';
+  hintEl.textContent=hint; hintEl.style.display=hint?'block':'none';
+  document.getElementById('err').style.display='flex';
+}
+
+async function fetchJson(path){
+  const response=await fetch(path,{cache:'no-store'});
+  if(!response.ok) throw new Error(`${path}: ${response.status}`);
+  return response.json();
+}
+
+async function loadManifest(){
+  try{return await fetchJson('data/manifest.json')}
+  catch(e){return fetchJson('data/manifest.example.json')}
+}
+
 async function boot(){
   try{
-    manifest = await (await fetch('data/manifest.json',{cache:'no-store'})).json();
-  }catch(e){ document.getElementById('err').style.display='flex'; return; }
+    manifest = await loadManifest();
+  }catch(e){
+    showError('無法載入書庫','請透過本機伺服器開啟 reader，並確認 data manifest 存在。',{
+      command:'python3 -m http.server 8000',hint:'然後瀏覽 http://localhost:8000/reader.html'});
+    return;
+  }
   manifest.books.forEach((b,i)=>{
     const o=document.createElement('option'); o.value=i; o.textContent=b.title; bookSel.appendChild(o);
   });
   bookSel.addEventListener('change', ()=>selectBook(+bookSel.value));
   chapSel.addEventListener('change', ()=>loadChapter());
-  if(!manifest.books.length){ document.getElementById('err').style.display='flex'; return; }
+  if(!manifest.books.length){ showError('書庫是空的','請先匯入並完成一本書的對齊。'); return; }
   const wanted = new URLSearchParams(location.search).get('book');
-  const initial = Math.max(0, manifest.books.findIndex(book=>book.id===wanted));
+  const initial = wanted ? manifest.books.findIndex(book=>book.id===wanted) : 0;
+  if(initial<0){
+    bookSel.selectedIndex=-1;
+    showError('找不到這本書',`本機 manifest 沒有書籍「${wanted}」。請回到 Library 重新整理或重新發布該書。`);
+    return;
+  }
   bookSel.value=initial;
   selectBook(initial);
 }
@@ -157,7 +186,7 @@ async function loadChapter(){
   const ch = curBook.chapters[+chapSel.value || 0];
   let data;
   try{ data = await (await fetch('data/'+ch.file,{cache:'no-store'})).json(); }
-  catch(e){ document.getElementById('err').style.display='flex'; return; }
+  catch(e){ showError('無法載入章節',`找不到 ${ch.file}，請確認本機 reader data 完整。`); return; }
   curBeads = data.beads;
   render(curBook.left.lang, curBook.right.lang);
 }

@@ -35,6 +35,19 @@ def structure(side):
 
 
 class AppTest(unittest.TestCase):
+    def test_library_seeds_local_manifest_from_example(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            os.makedirs(data_dir)
+            example = {"books": [{"id": "demo", "title": "Demo", "chapters": []}]}
+            with open(os.path.join(data_dir, "manifest.example.json"), "w", encoding="utf-8") as f:
+                json.dump(example, f)
+
+            library = app_mod.LocalLibrary(os.path.join(tmp, "jobs"), data_dir)
+
+            with open(library.manifest_path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), example)
+
     def test_atomic_json_retries_transient_windows_replace_denial(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "job.json")

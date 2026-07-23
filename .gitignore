@@ -56,6 +56,7 @@ book/
 
 # Generated reader books are rebuildable, can be large, and may contain
 # copyrighted source text. Keep only the curated demo datasets in Git.
+data/manifest.json
 data/*/
 !data/odyssey/
 !data/odyssey/**

@@ -108,6 +108,8 @@ gap rate is at most 2% and mean score is at least 0.75 (configurable with
 auditable `report.json`, but does not update reader chapters or the manifest.
 
 Reader data is written to `data/<book-id>/` and `data/manifest.json` is updated.
+Both are local generated state and ignored by Git. Curated demo data is tracked in
+`data/manifest.example.json`; a missing local manifest is initialized from it.
 Use `--data-dir` and `--work-dir` to keep a trial run outside the repository.
 When refinement is enabled, `report.json` records every baseline window, model
 response, validation error, score and acceptance decision for later review.

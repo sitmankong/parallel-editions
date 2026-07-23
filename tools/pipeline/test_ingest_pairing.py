@@ -463,6 +463,17 @@ class IngestPairingTest(unittest.TestCase):
             self.assertEqual([c["id"] for c in manifest["books"][0]["chapters"]],
                              ["ch01", "ch02"])
 
+    def test_manifest_is_seeded_from_tracked_example(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            example = {"books": [{"id": "demo", "chapters": []}]}
+            with open(os.path.join(tmp, "manifest.example.json"), "w", encoding="utf-8") as f:
+                json.dump(example, f)
+
+            manifest_path = emit.ensure_manifest(tmp)
+
+            with open(manifest_path, encoding="utf-8") as f:
+                self.assertEqual(json.load(f), example)
+
 
 if __name__ == "__main__":
     unittest.main()

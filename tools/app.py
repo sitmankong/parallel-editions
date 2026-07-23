@@ -29,6 +29,7 @@ PIPELINE_DIR = os.path.join(PROJECT, "tools", "pipeline")
 sys.path.insert(0, PIPELINE_DIR)
 
 import ingest  # noqa: E402
+import emit  # noqa: E402
 import pairing  # noqa: E402
 
 
@@ -174,6 +175,7 @@ class LocalLibrary:
                  ollama_model="qwen3.5:9b"):
         self.store = JobStore(job_root)
         self.data_dir = os.path.abspath(data_dir)
+        self.manifest_path = emit.ensure_manifest(self.data_dir)
         self.calibre = calibre
         self.device = device
         self.ollama_model = ollama_model
@@ -227,10 +229,9 @@ class LocalLibrary:
     def list_books(self):
         jobs = [self._public(state) for state in self.store.list()]
         known = {state["id"] for state in jobs}
-        manifest_path = os.path.join(self.data_dir, "manifest.json")
-        if os.path.isfile(manifest_path):
+        if os.path.isfile(self.manifest_path):
             try:
-                with open(manifest_path, encoding="utf-8") as f:
+                with open(self.manifest_path, encoding="utf-8") as f:
                     manifest = json.load(f)
                 for book in manifest.get("books", []):
                     if book.get("id") not in known:
