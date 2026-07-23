@@ -1,0 +1,194 @@
+# -*- coding: utf-8 -*-
+"""Offline tests for the local Library application boundary."""
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import app as app_mod
+import pairing
+
+
+def epub_bytes():
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        archive.writestr("mimetype", "application/epub+zip")
+    return output.getvalue()
+
+
+def structure(side):
+    return {
+        "metadata": {"title": side.upper()},
+        "source": {"sha256": side + "-hash"},
+        "sections": [{
+            "id": "%s-s%04d" % (side, number), "title": str(number),
+            "unit_type": "chapter", "number": number, "part_number": None,
+            "char_count": 1000 if side == "en" else 500, "blocks": [],
+        } for number in range(1, 4)],
+    }
+
+
+class AppTest(unittest.TestCase):
+    def test_atomic_json_retries_transient_windows_replace_denial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "job.json")
+            real_replace = os.replace
+            calls = []
+
+            def flaky_replace(source, destination):
+                calls.append((source, destination))
+                if len(calls) < 3:
+                    raise PermissionError(5, "Access is denied", destination)
+                return real_replace(source, destination)
+
+            with mock.patch.object(app_mod.os, "replace", side_effect=flaky_replace), \
+                    mock.patch.object(app_mod.time, "sleep") as sleep:
+                app_mod.atomic_json(path, {"status": "aligning"})
+
+            with open(path, encoding="utf-8") as handle:
+                self.assertEqual(json.load(handle), {"status": "aligning"})
+            self.assertEqual(len(calls), 3)
+            self.assertEqual(sleep.call_count, 2)
+            self.assertFalse(list(Path(tmp).glob("*.tmp")))
+
+    def test_progress_parser_tracks_chapters(self):
+        progress = app_mod.progress_from_line("── [7/22] SEVEN · 七")
+        self.assertEqual(progress["stage"], "Aligning chapter 7 of 22")
+        self.assertEqual(progress["current"], 7)
+        self.assertGreater(progress["percent"], 30)
+
+    def test_multipart_parser_separates_fields_and_files(self):
+        boundary = "parallel-boundary"
+        body = (
+            "--%s\r\nContent-Disposition: form-data; name=\"title\"\r\n\r\nBook\r\n"
+            "--%s\r\nContent-Disposition: form-data; name=\"source_epub\"; filename=\"a.epub\"\r\n"
+            "Content-Type: application/epub+zip\r\n\r\nZIP\r\n--%s--\r\n"
+            % (boundary, boundary, boundary)).encode()
+        fields, files = app_mod.parse_multipart(
+            "multipart/form-data; boundary=%s" % boundary, body)
+        self.assertEqual(fields["title"], "Book")
+        self.assertEqual(files["source_epub"]["filename"], "a.epub")
+        self.assertEqual(files["source_epub"]["data"], b"ZIP")
+
+    def test_create_book_persists_upload_and_job_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(os.path.join(tmp, "jobs"), os.path.join(tmp, "data"))
+            library._start_thread = lambda *args: None
+            upload = {"filename": "edition.epub", "data": epub_bytes()}
+            created = library.create_book("Test Book", "en", "zh", upload, upload)
+            state = library.store.get(created["id"])
+            self.assertEqual(state["status"], "importing")
+            self.assertTrue(os.path.isfile(state["paths"]["source"]))
+            self.assertNotIn("paths", created)
+
+    def test_review_confirmation_transitions_job(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(os.path.join(tmp, "jobs"), os.path.join(tmp, "data"))
+            book_id = "test-book-12345678"
+            state = {
+                "schema_version": 1, "id": book_id, "title": "Test Book",
+                "status": "awaiting_structure_review", "created_at": app_mod.utc_now(),
+                "paths": {"source": "original.epub", "translation": "translation.epub"},
+                "progress": {}, "log": [],
+            }
+            library.store.save(state)
+            paths = library._paths(state)
+            en, zh = structure("en"), structure("zh")
+            app_mod.atomic_json(paths["en_structure"], en)
+            app_mod.atomic_json(paths["zh_structure"], zh)
+            pairing.write_profile(paths["profile"], pairing.build_profile(en, zh))
+            review = {"anchors": [
+                {"en": ["en-s0001"], "zh": ["zh-s0001"], "role": "first"},
+                {"en": ["en-s0003"], "zh": ["zh-s0003"], "role": "last"},
+            ]}
+            draft = library.review(book_id, review, confirm=False)
+            self.assertEqual(draft["review"]["status"], "draft")
+            with open(paths["profile"], encoding="utf-8") as f:
+                self.assertEqual(json.load(f)["review"]["status"], "draft")
+            profile = library.review(book_id, review, confirm=True)
+            self.assertTrue(profile["diagnostics"]["publishable"])
+            self.assertEqual(library.store.get(book_id)["status"], "structure_confirmed")
+
+    def test_cancel_job_removes_unfinished_job_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(os.path.join(tmp, "jobs"), os.path.join(tmp, "data"))
+            book_id = "cancel-book-12345678"
+            library.store.save({
+                "schema_version": 1, "id": book_id, "title": "Cancel Me",
+                "status": "awaiting_structure_review", "created_at": app_mod.utc_now(),
+                "paths": {"source": "original.epub", "translation": "translation.epub"},
+                "progress": {}, "log": [],
+            })
+            job_dir = library.store.directory(book_id)
+            self.assertTrue(os.path.isdir(job_dir))
+
+            self.assertEqual(library.cancel_job(book_id), {"cancelled": book_id})
+            self.assertFalse(os.path.exists(job_dir))
+            with self.assertRaises(KeyError):
+                library.store.get(book_id)
+
+    def test_cancel_job_rejects_ready_book(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(os.path.join(tmp, "jobs"), os.path.join(tmp, "data"))
+            book_id = "ready-book-12345678"
+            library.store.save({
+                "schema_version": 1, "id": book_id, "title": "Published",
+                "status": "ready", "created_at": app_mod.utc_now(),
+                "paths": {"source": "original.epub", "translation": "translation.epub"},
+                "progress": {}, "log": [],
+            })
+
+            with self.assertRaisesRegex(ValueError, "unfinished"):
+                library.cancel_job(book_id)
+            self.assertTrue(os.path.isdir(library.store.directory(book_id)))
+
+    def test_restart_marks_interrupted_alignment_retryable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = os.path.join(tmp, "jobs")
+            store = app_mod.JobStore(root)
+            store.save({"schema_version": 1, "id": "retry-book-12345678",
+                        "title": "Retry", "status": "aligning",
+                        "created_at": app_mod.utc_now(), "progress": {}, "log": [],
+                        "paths": {"source": "a.epub", "translation": "b.epub"}})
+            library = app_mod.LocalLibrary(root, os.path.join(tmp, "data"))
+            state = library.store.get("retry-book-12345678")
+            self.assertEqual(state["status"], "failed")
+            self.assertIn("safe to retry", state["error"])
+
+    def test_failed_job_detail_includes_artifacts_needed_by_retry_ui(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = os.path.join(tmp, "jobs")
+            library = app_mod.LocalLibrary(root, os.path.join(tmp, "data"))
+            book_id = "failed-book-12345678"
+            state = {
+                "schema_version": 1, "id": book_id, "title": "Retry Me",
+                "status": "failed", "created_at": app_mod.utc_now(),
+                "paths": {"source": "a.epub", "translation": "b.epub"},
+                "progress": {}, "log": [], "error": "transient failure",
+            }
+            library.store.save(state)
+            paths = library._paths(state)
+            en, zh = structure("en"), structure("zh")
+            app_mod.atomic_json(paths["en_structure"], en)
+            app_mod.atomic_json(paths["zh_structure"], zh)
+            review = {"status": "reviewed", "anchors": [
+                {"en": ["en-s0001"], "zh": ["zh-s0001"], "role": "first"},
+                {"en": ["en-s0003"], "zh": ["zh-s0003"], "role": "last"},
+            ]}
+            pairing.write_profile(paths["profile"], pairing.build_profile(en, zh, review=review))
+
+            detail = library.detail(book_id)
+
+            self.assertIn("structures", detail)
+            self.assertIn("profile", detail)
+            self.assertEqual(detail["profile"]["review"]["status"], "reviewed")
+
+
+if __name__ == "__main__":
+    unittest.main()

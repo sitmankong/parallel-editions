@@ -1,0 +1,667 @@
+# -*- coding: utf-8 -*-
+"""Local web application for importing, reviewing, aligning and reading EPUBs."""
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import mimetypes
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import uuid
+import webbrowser
+import zipfile
+from datetime import datetime, timezone
+from email import policy
+from email.parser import BytesParser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PIPELINE_DIR = os.path.join(PROJECT, "tools", "pipeline")
+sys.path.insert(0, PIPELINE_DIR)
+
+import ingest  # noqa: E402
+import pairing  # noqa: E402
+
+
+MAX_UPLOAD_BYTES = 512 * 1024 * 1024
+JOB_SCHEMA_VERSION = 1
+SUPPORTED_PAIR = ("en", "zh")
+LANGUAGES = [
+    {"code": "en", "label": "English"},
+    {"code": "zh", "label": "中文"},
+]
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def slug(value):
+    out = re.sub(r"[^a-z0-9]+", "-", value.casefold()).strip("-")
+    return out[:48] or "book"
+
+
+def atomic_json(path, value):
+    path = os.path.abspath(path)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    # A fixed ``.tmp`` name can collide with another process, and Windows may
+    # briefly deny replacement while antivirus/indexing software has either
+    # file open. Use a unique sibling and retry sharing/permission failures;
+    # the destination remains untouched until one replace succeeds.
+    temporary = "%s.%d.%d.%s.tmp" % (
+        path, os.getpid(), threading.get_ident(), uuid.uuid4().hex)
+    try:
+        with open(temporary, "w", encoding="utf-8") as f:
+            json.dump(value, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        for attempt in range(12):
+            try:
+                os.replace(temporary, path)
+                return
+            except PermissionError:
+                if attempt == 11:
+                    raise
+                time.sleep(min(0.01 * (2 ** attempt), 0.25))
+    finally:
+        try:
+            os.remove(temporary)
+        except OSError:
+            pass
+
+
+def parse_multipart(content_type, body):
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise ValueError("expected multipart/form-data")
+    envelope = ("Content-Type: %s\r\nMIME-Version: 1.0\r\n\r\n" % content_type).encode()
+    message = BytesParser(policy=policy.default).parsebytes(envelope + body)
+    fields, files = {}, {}
+    if not message.is_multipart():
+        raise ValueError("invalid multipart upload")
+    for part in message.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if not name:
+            continue
+        payload = part.get_payload(decode=True) or b""
+        filename = part.get_filename()
+        if filename is None:
+            fields[name] = payload.decode(part.get_content_charset() or "utf-8")
+        else:
+            files[name] = {"filename": os.path.basename(filename), "data": payload,
+                           "content_type": part.get_content_type()}
+    return fields, files
+
+
+def progress_from_line(line, current=None):
+    progress = dict(current or {"percent": 0, "stage": "Preparing alignment"})
+    if "calibre normalize" in line:
+        progress.update(percent=3, stage="Checking EPUB structure")
+    elif "chapter pair(s)" in line:
+        progress.update(percent=8, stage="Loading reviewed structure")
+    elif "load LaBSE" in line:
+        progress.update(percent=12, stage="Loading LaBSE and Bertalign")
+    elif "embedding device:" in line:
+        progress.update(percent=15, stage="Alignment model ready")
+    else:
+        match = re.search(r"── \[(\d+)/(\d+)\]", line)
+        if match:
+            chapter, total = int(match.group(1)), int(match.group(2))
+            progress.update(percent=min(95, 15 + round(78 * (chapter - 1) / max(total, 1))),
+                            stage="Aligning chapter %d of %d" % (chapter, total),
+                            current=chapter, total=total)
+        elif "wrote " in line and "chapter(s)" in line:
+            progress.update(percent=100, stage="Reader is ready")
+    return progress
+
+
+class JobStore:
+    def __init__(self, root):
+        self.root = os.path.abspath(root)
+        self._lock = threading.RLock()
+        os.makedirs(self.root, exist_ok=True)
+
+    def directory(self, book_id):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", book_id or ""):
+            raise KeyError(book_id)
+        return os.path.join(self.root, book_id)
+
+    def path(self, book_id):
+        return os.path.join(self.directory(book_id), "job.json")
+
+    def get(self, book_id):
+        with self._lock:
+            path = self.path(book_id)
+            if not os.path.isfile(path):
+                raise KeyError(book_id)
+            with open(path, encoding="utf-8") as f:
+                return json.load(f)
+
+    def save(self, state):
+        with self._lock:
+            state["updated_at"] = utc_now()
+            atomic_json(self.path(state["id"]), state)
+            return state
+
+    def update(self, book_id, **changes):
+        with self._lock:
+            state = self.get(book_id)
+            state.update(changes)
+            return self.save(state)
+
+    def list(self):
+        states = []
+        with self._lock:
+            for path in Path(self.root).glob("*/job.json"):
+                try:
+                    with open(path, encoding="utf-8") as f:
+                        states.append(json.load(f))
+                except (OSError, ValueError):
+                    continue
+        return sorted(states, key=lambda item: item.get("created_at", ""), reverse=True)
+
+
+class LocalLibrary:
+    def __init__(self, job_root, data_dir, calibre=None, device=None,
+                 ollama_model="qwen3.5:9b"):
+        self.store = JobStore(job_root)
+        self.data_dir = os.path.abspath(data_dir)
+        self.calibre = calibre
+        self.device = device
+        self.ollama_model = ollama_model
+        self._threads = {}
+        self._threads_lock = threading.Lock()
+        self._alignment_lock = threading.Lock()
+        self._processes = {}
+        self._processes_lock = threading.Lock()
+        self._recover_interrupted_jobs()
+
+    def _recover_interrupted_jobs(self):
+        for state in self.store.list():
+            if state.get("status") == "importing":
+                paths = self._paths(state)
+                ready = all(os.path.isfile(paths[key]) for key in
+                            ("en_structure", "zh_structure", "profile"))
+                if ready:
+                    self.store.update(state["id"], status="awaiting_structure_review",
+                                      progress={"percent": 100, "stage": "Structure ready for review"})
+                else:
+                    self.store.update(state["id"], status="failed",
+                                      progress={"percent": 100, "stage": "Import was interrupted"},
+                                      error="The app stopped during EPUB import. Import the book again.")
+            elif state.get("status") in {"queued", "aligning"}:
+                self.store.update(state["id"], status="failed",
+                                  progress={"percent": 100, "stage": "Alignment was interrupted"},
+                                  error="The app stopped during alignment. It is safe to retry.")
+
+    def _paths(self, state):
+        job_dir = self.store.directory(state["id"])
+        work_root = os.path.join(job_dir, "pipeline")
+        pipeline_job = os.path.join(work_root, state["id"])
+        return {
+            "job": job_dir,
+            "uploads": os.path.join(job_dir, "uploads"),
+            "work_root": work_root,
+            "pipeline_job": pipeline_job,
+            "en_structure": os.path.join(pipeline_job, "en", "structure.json"),
+            "zh_structure": os.path.join(pipeline_job, "zh", "structure.json"),
+            "profile": os.path.join(pipeline_job, "structure-profile.json"),
+            "report": os.path.join(pipeline_job, "report.json"),
+        }
+
+    @staticmethod
+    def _public(state):
+        result = dict(state)
+        result.pop("paths", None)
+        result["reader_url"] = "/reader?book=" + state["id"] if state["status"] == "ready" else None
+        return result
+
+    def list_books(self):
+        jobs = [self._public(state) for state in self.store.list()]
+        known = {state["id"] for state in jobs}
+        manifest_path = os.path.join(self.data_dir, "manifest.json")
+        if os.path.isfile(manifest_path):
+            try:
+                with open(manifest_path, encoding="utf-8") as f:
+                    manifest = json.load(f)
+                for book in manifest.get("books", []):
+                    if book.get("id") not in known:
+                        jobs.append({"id": book.get("id"), "title": book.get("title"),
+                                     "status": "ready", "existing": True,
+                                     "reader_url": "/reader?book=" + book.get("id", "")})
+            except (OSError, ValueError):
+                pass
+        return jobs
+
+    def create_book(self, title, source_language, translation_language,
+                    source_file, translation_file):
+        title = " ".join((title or "").split()).strip()
+        if not title or len(title) > 200:
+            raise ValueError("book title is required and must be under 200 characters")
+        if (source_language, translation_language) != SUPPORTED_PAIR:
+            raise ValueError("this version currently supports English original → Chinese translation")
+        for label, upload in (("original", source_file), ("translation", translation_file)):
+            if not upload or not upload.get("data"):
+                raise ValueError("%s EPUB is required" % label)
+            if not upload.get("filename", "").lower().endswith(".epub"):
+                raise ValueError("%s file must use the .epub extension" % label)
+            if not zipfile.is_zipfile(io.BytesIO(upload["data"])):
+                raise ValueError("%s file is not a valid EPUB/ZIP container" % label)
+
+        book_id = "%s-%s" % (slug(title), uuid.uuid4().hex[:8])
+        job_dir = self.store.directory(book_id)
+        upload_dir = os.path.join(job_dir, "uploads")
+        os.makedirs(upload_dir, exist_ok=False)
+        source_path = os.path.join(upload_dir, "original.epub")
+        translation_path = os.path.join(upload_dir, "translation.epub")
+        with open(source_path, "wb") as f:
+            f.write(source_file["data"])
+        with open(translation_path, "wb") as f:
+            f.write(translation_file["data"])
+        now = utc_now()
+        state = {
+            "schema_version": JOB_SCHEMA_VERSION,
+            "id": book_id,
+            "title": title,
+            "source_language": source_language,
+            "translation_language": translation_language,
+            "source_filename": source_file["filename"],
+            "translation_filename": translation_file["filename"],
+            "status": "importing",
+            "progress": {"percent": 2, "stage": "Saving uploaded EPUBs"},
+            "created_at": now,
+            "updated_at": now,
+            "log": [],
+            "paths": {"source": source_path, "translation": translation_path},
+        }
+        self.store.save(state)
+        self._start_thread(book_id, self._ingest_job)
+        return self._public(state)
+
+    def cancel_job(self, book_id):
+        state = self.store.get(book_id)
+        if state.get("status") not in {
+                "awaiting_structure_review", "structure_confirmed", "blocked", "failed"}:
+            raise ValueError("only an unfinished, inactive job can be cancelled")
+
+        with self._threads_lock:
+            thread = self._threads.get(book_id)
+            if thread and thread.is_alive():
+                raise ValueError("wait for the current job activity to finish before cancelling")
+            self._threads.pop(book_id, None)
+
+        job_dir = os.path.abspath(self.store.directory(book_id))
+        if os.path.commonpath([job_dir, self.store.root]) != self.store.root:
+            raise ValueError("invalid job directory")
+        shutil.rmtree(job_dir)
+        return {"cancelled": book_id}
+
+    def _start_thread(self, book_id, target):
+        with self._threads_lock:
+            current = self._threads.get(book_id)
+            if current and current.is_alive():
+                raise ValueError("a job is already running for this book")
+            thread = threading.Thread(target=target, args=(book_id,), daemon=True,
+                                      name="book-" + book_id)
+            self._threads[book_id] = thread
+            thread.start()
+
+    def _ingest_job(self, book_id):
+        try:
+            state = self.store.update(book_id, progress={"percent": 4, "stage": "Normalizing original EPUB"})
+            paths = self._paths(state)
+            en = ingest.ingest_epub(state["paths"]["source"],
+                                    os.path.join(paths["pipeline_job"], "en"),
+                                    "en", self.calibre)
+            self.store.update(book_id, progress={"percent": 45, "stage": "Normalizing translation EPUB"})
+            zh = ingest.ingest_epub(state["paths"]["translation"],
+                                    os.path.join(paths["pipeline_job"], "zh"),
+                                    "zh", self.calibre)
+            self.store.update(book_id, progress={"percent": 82, "stage": "Inferring chapter structure"})
+            profile = pairing.build_profile(en, zh)
+            pairing.write_profile(paths["profile"], profile)
+            self.store.update(
+                book_id, status="awaiting_structure_review",
+                progress={"percent": 100, "stage": "Structure ready for review"},
+                structure={"en_sections": len(en["sections"]),
+                           "zh_sections": len(zh["sections"]),
+                           "suggested_pairs": len(profile["pairs"])})
+        except Exception as exc:
+            self.store.update(book_id, status="failed",
+                              progress={"percent": 100, "stage": "Import failed"},
+                              error=str(exc))
+
+    def _load_structures(self, state):
+        paths = self._paths(state)
+        with open(paths["en_structure"], encoding="utf-8") as f:
+            en = json.load(f)
+        with open(paths["zh_structure"], encoding="utf-8") as f:
+            zh = json.load(f)
+        return en, zh, paths
+
+    @staticmethod
+    def _structure_summary(structure):
+        candidates = {s["id"] for s in pairing._chapters(structure)}
+        return {
+            "metadata": structure.get("metadata", {}),
+            "sections": [{
+                "id": s["id"], "title": s["title"], "unit_type": s["unit_type"],
+                "number": s.get("number"), "part_number": s.get("part_number"),
+                "char_count": s["char_count"], "candidate": s["id"] in candidates,
+                "promotable": s["char_count"] > 0,
+                "preview": pairing.opening_preview(s),
+            } for s in structure["sections"]],
+        }
+
+    def detail(self, book_id):
+        state = self.store.get(book_id)
+        result = self._public(state)
+        if state["status"] in {"awaiting_structure_review", "structure_confirmed",
+                               "queued", "aligning", "blocked", "failed", "ready"}:
+            try:
+                en, zh, paths = self._load_structures(state)
+                with open(paths["profile"], encoding="utf-8") as f:
+                    profile = json.load(f)
+                result["structures"] = {"en": self._structure_summary(en),
+                                        "zh": self._structure_summary(zh)}
+                result["profile"] = profile
+                if os.path.isfile(paths["report"]):
+                    with open(paths["report"], encoding="utf-8") as f:
+                        result["report"] = json.load(f)
+            except (OSError, ValueError):
+                pass
+        return result
+
+    def review(self, book_id, review, confirm=False):
+        state = self.store.get(book_id)
+        if state["status"] in {"importing", "aligning", "queued", "ready"}:
+            raise ValueError("structure cannot be edited while this job is %s" % state["status"])
+        en, zh, paths = self._load_structures(state)
+        review = dict(review or {})
+        review["status"] = "reviewed" if confirm else "draft"
+        if confirm:
+            review["reviewed_at"] = utc_now()
+        profile = pairing.build_profile(en, zh, review=review)
+        if confirm:
+            pairing.require_publishable(profile)
+            pairing.write_profile(paths["profile"], profile)
+            self.store.update(book_id, status="structure_confirmed", error=None,
+                              progress={"percent": 100, "stage": "Structure confirmed"})
+        else:
+            pairing.write_profile(paths["profile"], profile)
+            self.store.update(book_id, status="awaiting_structure_review", error=None,
+                              progress={"percent": 100, "stage": "Structure draft saved"})
+        return profile
+
+    def run_alignment(self, book_id, model=None):
+        state = self.store.get(book_id)
+        if state["status"] not in {"structure_confirmed", "blocked", "failed"}:
+            raise ValueError("confirm the structure before running alignment")
+        en, zh, paths = self._load_structures(state)
+        with open(paths["profile"], encoding="utf-8") as f:
+            profile = json.load(f)
+        # Re-evaluate against current structure before allocating model/GPU work.
+        checked = pairing.build_profile(en, zh, review=profile.get("review"))
+        pairing.require_publishable(checked)
+        pairing.write_profile(paths["profile"], checked)
+        chosen_model = model or self.ollama_model
+        if not re.fullmatch(r"[A-Za-z0-9._:/-]{1,100}", chosen_model):
+            raise ValueError("invalid Ollama model name")
+        self.store.update(book_id, status="queued", error=None,
+                          alignment={"model": chosen_model, "refine": True},
+                          progress={"percent": 0, "stage": "Waiting for alignment worker"},
+                          log=[])
+        self._start_thread(book_id, self._alignment_job)
+        return self.detail(book_id)
+
+    def _alignment_job(self, book_id):
+        with self._alignment_lock:
+            state = self.store.update(book_id, status="aligning",
+                                      progress={"percent": 1, "stage": "Starting alignment"})
+            paths = self._paths(state)
+            command = [
+                sys.executable, "-u", os.path.join(PIPELINE_DIR, "run.py"),
+                "--en", state["paths"]["source"],
+                "--zh", state["paths"]["translation"],
+                "--book-id", book_id,
+                "--display-title", state["title"],
+                "--work-dir", paths["work_root"],
+                "--data-dir", self.data_dir,
+                "--refine", "--llm-model", state["alignment"]["model"],
+            ]
+            if self.calibre:
+                command += ["--calibre", self.calibre]
+            if self.device:
+                command += ["--device", self.device]
+            env = os.environ.copy()
+            env["PYTHONUTF8"] = "1"
+            env["PYTHONUNBUFFERED"] = "1"
+            creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+            try:
+                proc = subprocess.Popen(
+                    command, cwd=PROJECT, env=env, text=True, encoding="utf-8",
+                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                    creationflags=creationflags)
+                with self._processes_lock:
+                    self._processes[book_id] = proc
+                log = []
+                progress = state["progress"]
+                for raw in iter(proc.stdout.readline, ""):
+                    line = raw.rstrip()
+                    if not line:
+                        continue
+                    log.append(line)
+                    log = log[-400:]
+                    progress = progress_from_line(line, progress)
+                    self.store.update(book_id, progress=progress, log=log)
+                returncode = proc.wait()
+                report = None
+                if os.path.isfile(paths["report"]):
+                    with open(paths["report"], encoding="utf-8") as f:
+                        report = json.load(f)
+                if returncode == 0:
+                    self.store.update(book_id, status="ready", report_summary=(report or {}).get("quality"),
+                                      progress={"percent": 100, "stage": "Reader is ready"}, log=log)
+                elif report and not report.get("quality", {}).get("alignment", {}).get("publishable", True):
+                    self.store.update(book_id, status="blocked", report_summary=report.get("quality"),
+                                      progress={"percent": 100, "stage": "Quality review required"},
+                                      error="Alignment quality gate blocked publishing", log=log)
+                else:
+                    self.store.update(book_id, status="failed",
+                                      progress={"percent": 100, "stage": "Alignment failed"},
+                                      error=log[-1] if log else "alignment process failed", log=log)
+            except Exception as exc:
+                self.store.update(book_id, status="failed",
+                                  progress={"percent": 100, "stage": "Alignment failed"},
+                                  error=str(exc))
+            finally:
+                with self._processes_lock:
+                    self._processes.pop(book_id, None)
+
+    def shutdown(self):
+        with self._processes_lock:
+            running = list(self._processes.items())
+        for book_id, proc in running:
+            if proc.poll() is not None:
+                continue
+            try:
+                if os.name == "nt":
+                    subprocess.run(["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                                   capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW)
+                else:
+                    proc.terminate()
+                self.store.update(book_id, status="failed",
+                                  progress={"percent": 100, "stage": "Alignment was interrupted"},
+                                  error="The app closed during alignment. It is safe to retry.")
+            except (OSError, KeyError):
+                pass
+
+
+def make_handler(library):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "ParallelTextReader/1.0"
+
+        def log_message(self, fmt, *args):
+            return
+
+        def _send(self, status, data, content_type, cache="no-store"):
+            self.send_response(status)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _json(self, status, payload):
+            self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                       "application/json; charset=utf-8")
+
+        def _body(self, maximum=2 * 1024 * 1024):
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > maximum:
+                raise ValueError("request body is empty or too large")
+            return self.rfile.read(length)
+
+        def _request_json(self):
+            return json.loads(self._body().decode("utf-8"))
+
+        def _static(self, path):
+            routes = {"/": "app.html", "/app.html": "app.html",
+                      "/reader": "reader.html", "/reader.html": "reader.html"}
+            if path in routes:
+                file_path = os.path.join(PROJECT, routes[path])
+            elif path.startswith("/data/"):
+                relative = os.path.normpath(unquote(path[len("/data/"):])).replace("\\", "/")
+                if relative.startswith("../") or relative == "..":
+                    self.send_error(403)
+                    return
+                file_path = os.path.abspath(os.path.join(library.data_dir, relative))
+                if os.path.commonpath([file_path, library.data_dir]) != library.data_dir:
+                    self.send_error(403)
+                    return
+            else:
+                self.send_error(404)
+                return
+            if not os.path.isfile(file_path):
+                self.send_error(404)
+                return
+            with open(file_path, "rb") as f:
+                data = f.read()
+            content_type = mimetypes.guess_type(file_path)[0] or "application/octet-stream"
+            if file_path.endswith(".html"):
+                content_type = "text/html; charset=utf-8"
+            elif file_path.endswith(".json"):
+                content_type = "application/json; charset=utf-8"
+            self._send(200, data, content_type)
+
+        def do_GET(self):
+            path = urlparse(self.path).path
+            try:
+                if path == "/api/config":
+                    self._json(200, {"languages": LANGUAGES,
+                                     "supported_pair": list(SUPPORTED_PAIR),
+                                     "default_model": library.ollama_model})
+                elif path == "/api/books":
+                    self._json(200, {"books": library.list_books()})
+                elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*", path):
+                    self._json(200, library.detail(path.rsplit("/", 1)[-1]))
+                else:
+                    self._static(path)
+            except KeyError:
+                self._json(404, {"error": "book not found"})
+            except Exception as exc:
+                self._json(500, {"error": str(exc)})
+
+        def do_POST(self):
+            path = urlparse(self.path).path
+            try:
+                if path == "/api/books":
+                    body = self._body(MAX_UPLOAD_BYTES)
+                    fields, files = parse_multipart(self.headers.get("Content-Type", ""), body)
+                    created = library.create_book(
+                        fields.get("title"), fields.get("source_language"),
+                        fields.get("translation_language"), files.get("source_epub"),
+                        files.get("translation_epub"))
+                    self._json(201, created)
+                    return
+                match = re.fullmatch(
+                    r"/api/books/([a-z0-9][a-z0-9-]*)/(review/preview|review/confirm|run)", path)
+                if not match:
+                    self._json(404, {"error": "endpoint not found"})
+                    return
+                book_id, action = match.groups()
+                payload = self._request_json()
+                if action == "review/preview":
+                    self._json(200, {"profile": library.review(book_id, payload.get("review"), False)})
+                elif action == "review/confirm":
+                    self._json(200, {"profile": library.review(book_id, payload.get("review"), True),
+                                     "book": library.detail(book_id)})
+                else:
+                    self._json(202, library.run_alignment(book_id, payload.get("model")))
+            except KeyError:
+                self._json(404, {"error": "book not found"})
+            except (ValueError, TypeError, json.JSONDecodeError) as exc:
+                self._json(400, {"error": str(exc)})
+            except Exception as exc:
+                self._json(500, {"error": str(exc)})
+
+        def do_DELETE(self):
+            path = urlparse(self.path).path
+            try:
+                match = re.fullmatch(r"/api/books/([a-z0-9][a-z0-9-]*)", path)
+                if not match:
+                    self._json(404, {"error": "endpoint not found"})
+                    return
+                self._json(200, library.cancel_job(match.group(1)))
+            except KeyError:
+                self._json(404, {"error": "book not found"})
+            except ValueError as exc:
+                self._json(400, {"error": str(exc)})
+            except Exception as exc:
+                self._json(500, {"error": str(exc)})
+
+    return Handler
+
+
+def parse_args():
+    ap = argparse.ArgumentParser(description="Local Parallel Text Reader application")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8765)
+    ap.add_argument("--job-root", default=os.path.join(PROJECT, "work", "app-library"))
+    ap.add_argument("--data-dir", default=os.path.join(PROJECT, "data"))
+    ap.add_argument("--calibre", help="path to ebook-convert")
+    ap.add_argument("--device", choices=["cuda", "mps", "cpu"])
+    ap.add_argument("--ollama-model", default="qwen3.5:9b")
+    ap.add_argument("--no-open-browser", action="store_true")
+    return ap.parse_args()
+
+
+def main():
+    args = parse_args()
+    library = LocalLibrary(args.job_root, args.data_dir, args.calibre,
+                           args.device, args.ollama_model)
+    server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
+    url = "http://%s:%d/" % server.server_address
+    print("Parallel Text Reader: %s" % url, flush=True)
+    if not args.no_open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        library.shutdown()
+        server.server_close()
+
+
+if __name__ == "__main__":
+    main()

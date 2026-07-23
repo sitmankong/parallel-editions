@@ -34,6 +34,8 @@
     border:1px solid var(--rule); border-radius:7px; padding:5px 9px; cursor:pointer; max-width:44vw;
   }
   .toolbar{margin-left:auto; display:flex; gap:8px; flex-wrap:wrap}
+  .library-link{font:600 12px/1 system-ui,sans-serif; color:var(--accent); text-decoration:none;
+    border-right:1px solid var(--rule); padding-right:14px; white-space:nowrap}
   .toolbar button{
     font:inherit; font-size:12.5px; color:var(--ink); background:var(--panel);
     border:1px solid var(--rule); border-radius:7px; padding:5px 11px; cursor:pointer;
@@ -80,6 +82,7 @@
 </head>
 <body>
 <header>
+  <a class="library-link" href="/">← Library</a>
   <h1>雙語對照</h1>
   <select id="bookSel" title="選擇書"></select>
   <select id="chapSel" title="選擇章"></select>
@@ -130,7 +133,11 @@ async function boot(){
   });
   bookSel.addEventListener('change', ()=>selectBook(+bookSel.value));
   chapSel.addEventListener('change', ()=>loadChapter());
-  selectBook(0);
+  if(!manifest.books.length){ document.getElementById('err').style.display='flex'; return; }
+  const wanted = new URLSearchParams(location.search).get('book');
+  const initial = Math.max(0, manifest.books.findIndex(book=>book.id===wanted));
+  bookSel.value=initial;
+  selectBook(initial);
 }
 
 function selectBook(i){

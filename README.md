@@ -5,26 +5,88 @@ Align an English EPUB with its Chinese translation and generate the JSON used by
 EPUBs to OEB, the OPF spine and TOC become auditable structure JSON, and chapter
 pairing is stored as editable data rather than Python rules.
 
-## Run
+Here, book-agnostic means there are no title- or author-specific code paths. The
+current pipeline is still intentionally English/Chinese-specific, expects a
+usable EPUB spine/TOC, and may need an edited structure profile for unnumbered,
+abridged, or substantially reordered editions.
+
+## Local app
+
+The normal product flow is available through one local application:
+
+```powershell
+.venv\Scripts\python.exe tools\app.py `
+  --calibre "C:\Program Files\Calibre2\ebook-convert.exe" `
+  --device cuda
+```
+
+It opens `http://127.0.0.1:8765/` and provides:
+
+1. a persistent library and **Import new book** wizard;
+2. original/translation EPUB uploads and language metadata;
+3. Structure Review for boundaries, hard anchors, exclusions and
+   no-counterpart sections;
+4. explicit structure confirmation;
+5. a background Bertalign + Ollama job with chapter progress;
+6. quality-gated publication and a direct **Start reading** action.
+
+Uploaded EPUBs and job state stay under `work/app-library/` and remain local.
+Successful reader output goes to `data/`. The first product version supports an
+English original with a Chinese translation.
+
+## Pipeline CLI
 
 Requirements: calibre, the project virtual environment, and optionally an
 OpenAI-compatible local server such as Ollama for low-confidence refinement.
+
+Create or update the environment with hardware detection. NVIDIA systems get
+the CUDA wheel, Macs retain MPS support, and other machines use the CPU wheel:
+
+```bash
+python tools/setup_venv.py
+```
 
 ```bash
 .venv/bin/python tools/pipeline/run.py \
   --en "/path/to/english.epub" \
   --zh "/path/to/chinese.epub" \
   --book-id my-book \
+  --review-structure \
   --refine \
   --llm-model qwen3.5:9b
 ```
 
+On a first run, `--review-structure` opens a local-only Structure Review page.
+Select one or a contiguous range of chapters on each side, then drag either
+selection onto its counterpart (or use **Map selected**) to create 1:1, 1:N,
+N:1, or N:M hard mapping groups. Mark the first and last body groups, and mark
+front/back matter as excluded or edition-only body sections as no-counterpart.
+The chapter/ID jump fields keep long books navigable without large dropdowns.
+Selecting chapters shows their opening sentences immediately; saved hard
+mappings and inferred pairs each provide an expandable bilingual text preview.
+Saving a reviewed profile closes the page and the pipeline continues. Human
+mappings are hard constraints: automatic monotonic pairing only runs in the
+intervals between them.
+
+Refinement defaults to deterministic generation (`--llm-temperature 0`). The
+retry prompt includes the rejected output and validation error, so retries are
+still distinct. Use `--llm-temperature 0.15` to trade reproducibility for more
+variation when evaluating a local model.
+
+The Ollama client also overrides model-level repetition controls with
+`--llm-presence-penalty 0` and `--llm-repeat-penalty 1`. Alignment JSON repeats
+the same keys for every group, so chat-oriented repetition penalties can cause
+otherwise capable models to omit groups or sentence indices.
+
 Useful first runs:
 
 ```bash
-# Inspect structure and chapter pairing without loading LaBSE.
+# Extract structure and write an unreviewed draft without loading LaBSE.
 .venv/bin/python tools/pipeline/run.py --en EN.epub --zh ZH.epub \
   --book-id my-book --prepare-only
+
+# Review that prepared job later. This blocks until "confirm and continue".
+.venv/bin/python tools/pipeline/structure_review.py work/my-book
 
 # Align one chapter pair listed in work/my-book/structure-profile.json.
 .venv/bin/python tools/pipeline/run.py --en EN.epub --zh ZH.epub \
@@ -32,14 +94,23 @@ Useful first runs:
 ```
 
 Generated structure and provenance live under `work/<book-id>/`. In particular,
-`structure-profile.json` is the data boundary for book-specific exceptions. It
-can be edited and reused without changing code. Use `--force-profile` to rebuild
-it; add `--structure-llm` if numbering/order cannot pair all chapters and Ollama
-should propose the remaining pairs. If a partial deterministic profile already
-exists, combine it with `--force-profile --structure-llm` to regenerate it.
+`structure-profile.json` is the data boundary for book-specific exceptions. Its
+schema records review status, first/last/general anchors, manually included body
+sections, exclusions, no-counterpart sections, derived pairs and diagnostics. Use `--force-profile`
+to rebuild it as a draft; add `--structure-llm` if numbering cannot pair all
+sections inside reviewed anchor intervals.
+
+Unreviewed structure, incomplete body coverage, zero-confidence structure
+pairs, a fixed non-zero chapter-number offset, or abnormal cross-edition length
+ratios block publishing. Sentence alignment is also staged until its overall
+gap rate is at most 2% and mean score is at least 0.75 (configurable with
+`--max-gap-rate` and `--min-average-score`). A blocked run still writes an
+auditable `report.json`, but does not update reader chapters or the manifest.
 
 Reader data is written to `data/<book-id>/` and `data/manifest.json` is updated.
 Use `--data-dir` and `--work-dir` to keep a trial run outside the repository.
+When refinement is enabled, `report.json` records every baseline window, model
+response, validation error, score and acceptance decision for later review.
 
 Ollama is the default LLM provider. The native API is used with thinking disabled,
 JSON-constrained output and a generation token cap. On an 8 GB Mac, the 6.6 GB
@@ -49,7 +120,15 @@ refine pass; `qwen3.5:4b` uses the same interface and is the sensible local fall
 ## Tests
 
 ```bash
-PYTHONPATH=tools/pipeline .venv/bin/python -m unittest \
-  tools.pipeline.test_ingest_pairing
-.venv/bin/python tools/pipeline/test_refine.py
+PYTHONPATH=tools/pipeline .venv/bin/python -m unittest discover \
+  -s tools/pipeline -p 'test*.py'
+```
+
+On Windows PowerShell, use the virtual environment's Windows executable and set
+the import path before the tests:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path 'tools\pipeline').Path
+$env:PYTHONUTF8 = '1'
+.venv\Scripts\python.exe -m unittest discover -s tools\pipeline -p 'test*.py'
 ```

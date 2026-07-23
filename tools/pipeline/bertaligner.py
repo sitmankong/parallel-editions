@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Bertalign's two-step DP driven directly via corelib (bypasses the Bertalign class,
 whose __init__ calls googletrans for language detection). We do our own LaBSE
-embedding (MPS if available) and compute a per-bead confidence score the original
+embedding (CUDA/MPS if available) and compute a per-bead confidence score the original
 tool does not expose: cosine(LaBSE(src group), LaBSE(tgt group))."""
 import os, sys, types, importlib.util
 import numpy as np
@@ -47,7 +47,11 @@ class Aligner:
         import torch
         from sentence_transformers import SentenceTransformer
         if device is None:
-            device = "mps" if torch.backends.mps.is_available() else "cpu"
+            if torch.cuda.is_available():
+                device = "cuda"
+            else:
+                device = "mps" if torch.backends.mps.is_available() else "cpu"
+        self.device = device
         self.model = SentenceTransformer("sentence-transformers/LaBSE", device=device)
         self.core = _load_corelib()
 

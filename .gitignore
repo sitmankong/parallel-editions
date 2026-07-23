@@ -51,8 +51,16 @@ pip-wheel-metadata/
 *.pth
 *.safetensors
 
-# Source ebooks are local inputs; generated reader data lives in data/.
+# Source ebooks are local inputs.
 book/
+
+# Generated reader books are rebuildable, can be large, and may contain
+# copyrighted source text. Keep only the curated demo datasets in Git.
+data/*/
+!data/odyssey/
+!data/odyssey/**
+!data/gulag/
+!data/gulag/**
 
 # Generated normalization caches and run reports.
 work/
