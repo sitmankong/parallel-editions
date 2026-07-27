@@ -34,6 +34,18 @@ Uploaded EPUBs and job state stay under `work/app-library/` and remain local.
 Successful reader output goes to `data/`. The first product version supports an
 English original with a Chinese translation.
 
+For a private library shared between Windows and macOS with Syncthing, keep the
+Git checkout separate and start the app with a portable root:
+
+```bash
+.venv/bin/python tools/app.py --library-root "/path/to/TranslationReaderLibrary"
+```
+
+This places both reader data and full-EPUB job artifacts under that root. A
+synchronized writer lock prevents the normal case of two devices modifying the
+library at once; secondary devices can use `--read-only`. See the complete
+[Syncthing setup and migration guide](docs/syncthing.md).
+
 The reading view uses the calibre-normalized OEB publication as its source of
 truth. It walks the complete OPF spine on both sides, renders the original XHTML
 (including images, headings, notes and edition-only pages), and adds sentence

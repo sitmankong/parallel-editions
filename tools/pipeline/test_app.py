@@ -36,6 +36,43 @@ def structure(side):
 
 
 class AppTest(unittest.TestCase):
+    def test_library_root_derives_portable_data_and_job_directories(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = os.path.join(tmp, "portable-library")
+            args = app_mod.parse_args(["--library-root", root, "--read-only"])
+
+            self.assertEqual(args.library_root, os.path.abspath(root))
+            self.assertEqual(args.data_dir, os.path.join(os.path.abspath(root), "data"))
+            self.assertEqual(args.job_root, os.path.join(os.path.abspath(root), "jobs"))
+
+    def test_synced_writer_lock_blocks_second_writer_and_releases_cleanly(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first = app_mod.LibraryWriterLock(tmp).acquire()
+            try:
+                with self.assertRaisesRegex(app_mod.LibraryLockError,
+                                            "already writable"):
+                    app_mod.LibraryWriterLock(tmp).acquire()
+                first.assert_owned()
+            finally:
+                first.release()
+
+            replacement = app_mod.LibraryWriterLock(tmp).acquire()
+            replacement.release()
+            self.assertFalse(os.path.exists(os.path.join(
+                tmp, app_mod.LIBRARY_LOCK_NAME)))
+
+    def test_read_only_library_rejects_mutations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            os.makedirs(data_dir)
+            with open(os.path.join(data_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump({"books": []}, f)
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), data_dir, read_only=True)
+
+            with self.assertRaises(app_mod.LibraryReadOnlyError):
+                library.create_book(None, None, None, None, None)
+
     def test_library_seeds_local_manifest_from_example(self):
         with tempfile.TemporaryDirectory() as tmp:
             data_dir = os.path.join(tmp, "data")

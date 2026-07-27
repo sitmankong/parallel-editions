@@ -9,6 +9,7 @@ import mimetypes
 import os
 import re
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -40,6 +41,15 @@ LANGUAGES = [
     {"code": "en", "label": "English"},
     {"code": "zh", "label": "中文"},
 ]
+LIBRARY_LOCK_NAME = ".translation-reader-writer.json"
+
+
+class LibraryReadOnlyError(RuntimeError):
+    """Raised when a mutating operation is attempted by a read-only app."""
+
+
+class LibraryLockError(RuntimeError):
+    """Raised when another synced device owns the portable library."""
 
 
 def utc_now():
@@ -78,6 +88,81 @@ def atomic_json(path, value):
             os.remove(temporary)
         except OSError:
             pass
+
+
+class LibraryWriterLock:
+    """Advisory writer lock replicated with a Syncthing library folder.
+
+    The lock prevents normal accidental double-writes after devices have
+    synchronized. Like every file-based lock, it cannot coordinate devices
+    that are concurrently offline; callers must still wait for Syncthing to
+    report Up to Date before changing writers.
+    """
+
+    def __init__(self, library_root):
+        self.library_root = os.path.abspath(library_root)
+        self.path = os.path.join(self.library_root, LIBRARY_LOCK_NAME)
+        self.token = uuid.uuid4().hex
+        self.record = {
+            "schema_version": 1,
+            "token": self.token,
+            "device": socket.gethostname() or "unknown-device",
+            "pid": os.getpid(),
+            "started_at": utc_now(),
+        }
+        self.acquired = False
+
+    def _current(self):
+        try:
+            with open(self.path, encoding="utf-8") as handle:
+                return json.load(handle)
+        except FileNotFoundError:
+            return None
+        except (OSError, ValueError):
+            return {"device": "an unknown device", "pid": "?"}
+
+    @staticmethod
+    def _describe(record):
+        return "%s (PID %s, started %s)" % (
+            record.get("device", "an unknown device"),
+            record.get("pid", "?"), record.get("started_at", "unknown"))
+
+    def acquire(self, force=False):
+        os.makedirs(self.library_root, exist_ok=True)
+        current = self._current()
+        if current and not force:
+            raise LibraryLockError(
+                "synced library is already writable on %s; close that app, wait for "
+                "Syncthing to become Up to Date, or start this device with --read-only. "
+                "Use --force-library-lock only after confirming the other writer is gone."
+                % self._describe(current))
+        atomic_json(self.path, self.record)
+        current = self._current()
+        if not current or current.get("token") != self.token:
+            raise LibraryLockError("could not acquire the synced library writer lock")
+        self.acquired = True
+        return self
+
+    def assert_owned(self):
+        if not self.acquired:
+            raise LibraryLockError("the synced library writer lock is not held")
+        current = self._current()
+        if not current or current.get("token") != self.token:
+            self.acquired = False
+            raise LibraryLockError(
+                "the synced library writer lock changed; stop writing and resolve the "
+                "Syncthing state before continuing")
+
+    def release(self):
+        if not self.acquired:
+            return
+        current = self._current()
+        if current and current.get("token") == self.token:
+            try:
+                os.remove(self.path)
+            except FileNotFoundError:
+                pass
+        self.acquired = False
 
 
 def parse_multipart(content_type, body):
@@ -125,10 +210,11 @@ def progress_from_line(line, current=None):
 
 
 class JobStore:
-    def __init__(self, root):
+    def __init__(self, root, create=True):
         self.root = os.path.abspath(root)
         self._lock = threading.RLock()
-        os.makedirs(self.root, exist_ok=True)
+        if create:
+            os.makedirs(self.root, exist_ok=True)
 
     def directory(self, book_id):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", book_id or ""):
@@ -172,10 +258,15 @@ class JobStore:
 
 class LocalLibrary:
     def __init__(self, job_root, data_dir, calibre=None, device=None,
-                 ollama_model="qwen3.5:9b"):
-        self.store = JobStore(job_root)
+                 ollama_model="qwen3.5:9b", read_only=False, writer_lock=None):
+        self.store = JobStore(job_root, create=not read_only)
         self.data_dir = os.path.abspath(data_dir)
-        self.manifest_path = emit.ensure_manifest(self.data_dir)
+        if read_only:
+            self.manifest_path = os.path.join(self.data_dir, emit.MANIFEST_NAME)
+            if not os.path.isfile(self.manifest_path):
+                raise ValueError("read-only library has no data/manifest.json")
+        else:
+            self.manifest_path = emit.ensure_manifest(self.data_dir)
         self.calibre = calibre
         self.device = device
         self.ollama_model = ollama_model
@@ -186,7 +277,17 @@ class LocalLibrary:
         self._processes_lock = threading.Lock()
         self._reader_cache = {}
         self._reader_cache_lock = threading.Lock()
-        self._recover_interrupted_jobs()
+        self.read_only = read_only
+        self.writer_lock = writer_lock
+        if not self.read_only:
+            self._recover_interrupted_jobs()
+
+    def require_writable(self):
+        if self.read_only:
+            raise LibraryReadOnlyError(
+                "this device opened the synced library in read-only mode")
+        if self.writer_lock:
+            self.writer_lock.assert_owned()
 
     def _recover_interrupted_jobs(self):
         for state in self.store.list():
@@ -248,6 +349,7 @@ class LocalLibrary:
 
     def create_book(self, title, source_language, translation_language,
                     source_file, translation_file):
+        self.require_writable()
         title = " ".join((title or "").split()).strip()
         if not title or len(title) > 200:
             raise ValueError("book title is required and must be under 200 characters")
@@ -292,6 +394,7 @@ class LocalLibrary:
         return self._public(state)
 
     def cancel_job(self, book_id):
+        self.require_writable()
         state = self.store.get(book_id)
         if state.get("status") not in {
                 "awaiting_structure_review", "structure_confirmed", "blocked", "failed"}:
@@ -626,6 +729,7 @@ class LocalLibrary:
         return result
 
     def review(self, book_id, review, confirm=False):
+        self.require_writable()
         state = self.store.get(book_id)
         if state["status"] in {"importing", "aligning", "queued", "ready"}:
             raise ValueError("structure cannot be edited while this job is %s" % state["status"])
@@ -647,6 +751,7 @@ class LocalLibrary:
         return profile
 
     def run_alignment(self, book_id, model=None):
+        self.require_writable()
         state = self.store.get(book_id)
         if state["status"] not in {"structure_confirmed", "blocked", "failed"}:
             raise ValueError("confirm the structure before running alignment")
@@ -831,9 +936,11 @@ def make_handler(library):
                 if path == "/api/config":
                     self._json(200, {"languages": LANGUAGES,
                                      "supported_pair": list(SUPPORTED_PAIR),
-                                     "default_model": library.ollama_model})
+                                     "default_model": library.ollama_model,
+                                     "read_only": library.read_only})
                 elif path == "/api/books":
-                    self._json(200, {"books": library.list_books()})
+                    self._json(200, {"books": library.list_books(),
+                                     "read_only": library.read_only})
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/publication", path):
                     book_id = path.split("/")[3]
                     self._json(200, library.publication(book_id))
@@ -887,6 +994,10 @@ def make_handler(library):
                     self._json(202, library.run_alignment(book_id, payload.get("model")))
             except KeyError:
                 self._json(404, {"error": "book not found"})
+            except LibraryReadOnlyError as exc:
+                self._json(423, {"error": str(exc)})
+            except LibraryLockError as exc:
+                self._json(409, {"error": str(exc)})
             except (ValueError, TypeError, json.JSONDecodeError) as exc:
                 self._json(400, {"error": str(exc)})
             except Exception as exc:
@@ -902,6 +1013,10 @@ def make_handler(library):
                 self._json(200, library.cancel_job(match.group(1)))
             except KeyError:
                 self._json(404, {"error": "book not found"})
+            except LibraryReadOnlyError as exc:
+                self._json(423, {"error": str(exc)})
+            except LibraryLockError as exc:
+                self._json(409, {"error": str(exc)})
             except ValueError as exc:
                 self._json(400, {"error": str(exc)})
             except Exception as exc:
@@ -910,36 +1025,69 @@ def make_handler(library):
     return Handler
 
 
-def parse_args():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Local Parallel Text Reader application")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--job-root", default=os.path.join(PROJECT, "work", "app-library"))
-    ap.add_argument("--data-dir", default=os.path.join(PROJECT, "data"))
+    ap.add_argument("--library-root",
+                    help="portable synced library; uses its data/ and jobs/ subdirectories")
+    ap.add_argument("--job-root", help="job storage (legacy/advanced override)")
+    ap.add_argument("--data-dir", help="reader data storage (legacy/advanced override)")
     ap.add_argument("--calibre", help="path to ebook-convert")
     ap.add_argument("--device", choices=["cuda", "mps", "cpu"])
     ap.add_argument("--ollama-model", default="qwen3.5:9b")
+    ap.add_argument("--read-only", action="store_true",
+                    help="serve a synced library without permitting imports or alignment changes")
+    ap.add_argument("--force-library-lock", action="store_true",
+                    help="replace a stale synced writer lock after checking every other device")
     ap.add_argument("--no-open-browser", action="store_true")
-    return ap.parse_args()
+    args = ap.parse_args(argv)
+    if args.library_root and (args.job_root or args.data_dir):
+        ap.error("--library-root cannot be combined with --job-root or --data-dir")
+    if args.force_library_lock and (not args.library_root or args.read_only):
+        ap.error("--force-library-lock requires a writable --library-root")
+    if args.library_root:
+        args.library_root = os.path.abspath(os.path.expanduser(args.library_root))
+        args.job_root = os.path.join(args.library_root, "jobs")
+        args.data_dir = os.path.join(args.library_root, "data")
+    else:
+        args.job_root = os.path.abspath(args.job_root or
+                                        os.path.join(PROJECT, "work", "app-library"))
+        args.data_dir = os.path.abspath(args.data_dir or os.path.join(PROJECT, "data"))
+    return args
 
 
 def main():
     args = parse_args()
-    library = LocalLibrary(args.job_root, args.data_dir, args.calibre,
-                           args.device, args.ollama_model)
-    server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
-    url = "http://%s:%d/" % server.server_address
-    print("Parallel Text Reader: %s" % url, flush=True)
-    if not args.no_open_browser:
-        webbrowser.open(url)
+    writer_lock = None
+    library = None
+    server = None
     try:
+        if args.library_root and not args.read_only:
+            writer_lock = LibraryWriterLock(args.library_root).acquire(
+                force=args.force_library_lock)
+        library = LocalLibrary(args.job_root, args.data_dir, args.calibre,
+                               args.device, args.ollama_model, args.read_only, writer_lock)
+        server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
+        url = "http://%s:%d/" % server.server_address
+        mode = "read-only" if args.read_only else "writable"
+        print("Parallel Text Reader (%s): %s" % (mode, url), flush=True)
+        if not args.no_open_browser:
+            webbrowser.open(url)
         server.serve_forever()
+    except LibraryLockError as exc:
+        print("Cannot open writable synced library: %s" % exc, file=sys.stderr)
+        return 2
     except KeyboardInterrupt:
         pass
     finally:
-        library.shutdown()
-        server.server_close()
+        if library:
+            library.shutdown()
+        if server:
+            server.server_close()
+        if writer_lock:
+            writer_lock.release()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

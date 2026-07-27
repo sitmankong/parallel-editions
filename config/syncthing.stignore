@@ -1,0 +1,10 @@
+// Copy this file to <library-root>/.stignore on every Syncthing device.
+// Syncthing deliberately does not synchronize .stignore itself.
+
+(?d).DS_Store
+(?d)Thumbs.db
+(?d)Desktop.ini
+(?d)**/*.tmp
+(?d)**/*.temp
+(?d)**/__pycache__
+(?d)**/.cache
