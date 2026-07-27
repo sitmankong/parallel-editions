@@ -16,6 +16,8 @@ TranslationReaderLibrary/
 │   ├── manifest.json
 │   └── <book-id>/
 └── jobs/
+    ├── .alignment-reviews/
+    │   └── <book-id>.json
     └── <book-id>/
         ├── job.json
         ├── uploads/
@@ -24,7 +26,10 @@ TranslationReaderLibrary/
 
 Both `data/` and `jobs/` are required. `data/` contains the catalog and aligned
 reader JSON. `jobs/` contains the uploaded EPUBs, reviewed structure, normalized
-OEB documents, images, and other context required by the complete-EPUB reader.
+OEB documents, images, human **Looks right** / **Needs fix** decisions, and other
+context required by the complete-EPUB reader. Alignment decisions are stored in
+`jobs/.alignment-reviews/`, so they follow the same writer-lock and synchronization
+rules as every other library mutation.
 
 ## First-device migration
 
@@ -108,7 +113,9 @@ Other devices may serve the same synchronized library without changing it:
 ```
 
 Read-only mode disables import, structure edits, alignment runs, cancellation,
-and interrupted-job recovery. It does not create or replace a writer lock.
+alignment-review decisions, and interrupted-job recovery. It can display
+synchronized alignment-review history, and it does not create or replace a
+writer lock.
 
 Before changing the writer device:
 

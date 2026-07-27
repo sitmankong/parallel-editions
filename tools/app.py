@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import io
 import json
 import mimetypes
@@ -277,6 +278,7 @@ class LocalLibrary:
         self._processes_lock = threading.Lock()
         self._reader_cache = {}
         self._reader_cache_lock = threading.Lock()
+        self._reviews_lock = threading.RLock()
         self.read_only = read_only
         self.writer_lock = writer_lock
         if not self.read_only:
@@ -683,6 +685,114 @@ class LocalLibrary:
                         for bead in beads]
         return {"entry": entry, "sides": sides, "beads": bead_summary}
 
+    def _alignment_review_path(self, book_id):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", book_id or ""):
+            raise KeyError(book_id)
+        return os.path.join(self.store.root, ".alignment-reviews", book_id + ".json")
+
+    def _load_alignment_review_ledger(self, book_id):
+        path = self._alignment_review_path(book_id)
+        if not os.path.isfile(path):
+            return {"schema_version": 1, "book_id": book_id, "reviews": {}}
+        with open(path, encoding="utf-8") as f:
+            ledger = json.load(f)
+        if ledger.get("book_id") != book_id or not isinstance(ledger.get("reviews"), dict):
+            raise ValueError("invalid alignment review ledger")
+        return ledger
+
+    @staticmethod
+    def _bead_fingerprint(bead):
+        content = (str(bead.get("en", "")) + "\0" + str(bead.get("zh", ""))).encode("utf-8")
+        return hashlib.sha256(content).hexdigest()
+
+    def _alignment_review_candidates(self, book_id, ledger):
+        manifest_book = self._manifest_book(book_id)
+        if manifest_book is None:
+            raise KeyError(book_id)
+
+        # Full-publication entry ids differ from legacy manifest chapter ids.
+        # Resolve through the shared data file when OEB work artifacts exist.
+        entry_by_file, has_full_publication = {}, False
+        try:
+            publication_entries = self._reader_context(book_id)["publication"]["entries"]
+            has_full_publication = True
+            for entry in publication_entries:
+                if entry.get("data_file"):
+                    entry_by_file[entry["data_file"]] = entry["id"]
+        except (KeyError, OSError, ValueError):
+            pass
+
+        output = []
+        for chapter in manifest_book.get("chapters", []):
+            relative = chapter.get("file")
+            if not relative:
+                continue
+            data_path = os.path.abspath(os.path.join(self.data_dir, relative))
+            if os.path.commonpath([data_path, self.data_dir]) != self.data_dir:
+                raise ValueError("invalid reader data path")
+            try:
+                with open(data_path, encoding="utf-8") as f:
+                    beads = json.load(f).get("beads", [])
+            except FileNotFoundError:
+                continue
+            entry_id = entry_by_file.get(relative) if has_full_publication else chapter.get("id")
+            for bead in beads:
+                # Gaps have their own quality workflow; this ledger is for
+                # uncertain links that a reader can judge in context.
+                if bead.get("conf") != "loose" or not bead.get("en") or not bead.get("zh"):
+                    continue
+                bead_id = bead.get("id")
+                if not entry_id or not bead_id:
+                    continue
+                fingerprint = self._bead_fingerprint(bead)
+                key = entry_id + "::" + bead_id
+                saved = ledger["reviews"].get(key, {})
+                decision = saved.get("decision") if saved.get("fingerprint") == fingerprint else None
+                output.append({
+                    "entry_id": entry_id, "entry_title": chapter.get("title", entry_id),
+                    "bead_id": bead_id, "score": bead.get("score"),
+                    "fingerprint": fingerprint, "decision": decision,
+                })
+        return output
+
+    def alignment_reviews(self, book_id):
+        with self._reviews_lock:
+            ledger = self._load_alignment_review_ledger(book_id)
+            items = self._alignment_review_candidates(book_id, ledger)
+        counts = {"total": len(items), "confirmed": 0, "flagged": 0, "remaining": 0}
+        for item in items:
+            if item["decision"] in {"confirmed", "flagged"}:
+                counts[item["decision"]] += 1
+            else:
+                counts["remaining"] += 1
+        return {"schema_version": 1, "book_id": book_id, "counts": counts, "items": items}
+
+    def review_alignment(self, book_id, entry_id, bead_id, decision):
+        self.require_writable()
+        if decision not in {"confirmed", "flagged", "unreviewed"}:
+            raise ValueError("decision must be confirmed, flagged, or unreviewed")
+        if not isinstance(entry_id, str) or not isinstance(bead_id, str):
+            raise ValueError("entry_id and bead_id are required")
+        with self._reviews_lock:
+            ledger = self._load_alignment_review_ledger(book_id)
+            candidates = {(item["entry_id"], item["bead_id"]): item
+                          for item in self._alignment_review_candidates(book_id, ledger)}
+            candidate = candidates.get((entry_id, bead_id))
+            if candidate is None:
+                raise ValueError("alignment review target is not a current low-confidence link")
+            key = entry_id + "::" + bead_id
+            if decision == "unreviewed":
+                ledger["reviews"].pop(key, None)
+            else:
+                ledger["reviews"][key] = {
+                    "entry_id": entry_id, "bead_id": bead_id,
+                    "fingerprint": candidate["fingerprint"], "score": candidate["score"],
+                    "decision": decision, "updated_at": utc_now(),
+                }
+            ledger["updated_at"] = utc_now()
+            atomic_json(self._alignment_review_path(book_id), ledger)
+        return self.alignment_reviews(book_id)
+
     def oeb_path(self, book_id, side, relative):
         if side not in {"en", "zh"}:
             raise ValueError("invalid publication side")
@@ -950,6 +1060,9 @@ def make_handler(library):
                     if not entry_id:
                         raise ValueError("entry query parameter is required")
                     self._json(200, library.publication_entry(book_id, entry_id))
+                elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/alignment-reviews", path):
+                    book_id = path.split("/")[3]
+                    self._json(200, library.alignment_reviews(book_id))
                 elif (match := re.fullmatch(
                         r"/api/books/([a-z0-9][a-z0-9-]*)/oeb/(en|zh)/(.+)", path)):
                     self._oeb(*match.groups())
@@ -977,6 +1090,14 @@ def make_handler(library):
                         fields.get("translation_language"), files.get("source_epub"),
                         files.get("translation_epub"))
                     self._json(201, created)
+                    return
+                review_match = re.fullmatch(
+                    r"/api/books/([a-z0-9][a-z0-9-]*)/alignment-reviews", path)
+                if review_match:
+                    payload = self._request_json()
+                    self._json(200, library.review_alignment(
+                        review_match.group(1), payload.get("entry_id"),
+                        payload.get("bead_id"), payload.get("decision")))
                     return
                 match = re.fullmatch(
                     r"/api/books/([a-z0-9][a-z0-9-]*)/(review/preview|review/confirm|run)", path)
