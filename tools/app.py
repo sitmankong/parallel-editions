@@ -21,7 +21,7 @@ from email import policy
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -184,6 +184,8 @@ class LocalLibrary:
         self._alignment_lock = threading.Lock()
         self._processes = {}
         self._processes_lock = threading.Lock()
+        self._reader_cache = {}
+        self._reader_cache_lock = threading.Lock()
         self._recover_interrupted_jobs()
 
     def _recover_interrupted_jobs(self):
@@ -215,6 +217,8 @@ class LocalLibrary:
             "pipeline_job": pipeline_job,
             "en_structure": os.path.join(pipeline_job, "en", "structure.json"),
             "zh_structure": os.path.join(pipeline_job, "zh", "structure.json"),
+            "en_oeb": os.path.join(pipeline_job, "en", "oeb"),
+            "zh_oeb": os.path.join(pipeline_job, "zh", "oeb"),
             "profile": os.path.join(pipeline_job, "structure-profile.json"),
             "report": os.path.join(pipeline_job, "report.json"),
         }
@@ -347,6 +351,246 @@ class LocalLibrary:
         with open(paths["zh_structure"], encoding="utf-8") as f:
             zh = json.load(f)
         return en, zh, paths
+
+    def _manifest_book(self, book_id):
+        with open(self.manifest_path, encoding="utf-8") as f:
+            manifest = json.load(f)
+        return next((book for book in manifest.get("books", [])
+                     if book.get("id") == book_id), None)
+
+    @staticmethod
+    def _ignored_status(profile, side, section_id):
+        ignored = profile.get("diagnostics", {}).get("ignored", {}).get(side, {})
+        labels = {
+            "excluded": "excluded",
+            "no_counterpart": "no-counterpart",
+            "outside_body_range": "outside-body",
+        }
+        for key, label in labels.items():
+            if section_id in ignored.get(key, []):
+                return label
+        return "unmapped"
+
+    def _build_publication(self, state, structures, profile, manifest_book):
+        lookups = {side: {section["id"]: section
+                          for section in structures[side].get("sections", [])}
+                   for side in ("en", "zh")}
+        represented_hrefs = {
+            side: {href for section in structures[side].get("sections", [])
+                   for href in (section.get("source_hrefs") or [section.get("href")])
+                   if href}
+            for side in ("en", "zh")
+        }
+        pair_by_section = {"en": {}, "zh": {}}
+        for pair in profile.get("pairs", []):
+            for side in ("en", "zh"):
+                for section_id in pair.get(side, []):
+                    pair_by_section[side][section_id] = pair
+
+        chapter_files = {chapter.get("id"): chapter.get("file")
+                         for chapter in (manifest_book or {}).get("chapters", [])}
+        entries, emitted_pairs = [], set()
+        for section in structures["en"].get("sections", []):
+            pair = pair_by_section["en"].get(section["id"])
+            if pair:
+                if pair["id"] in emitted_pairs:
+                    continue
+                emitted_pairs.add(pair["id"])
+                en_titles = [lookups["en"][item]["title"] for item in pair["en"]]
+                zh_titles = [lookups["zh"][item]["title"] for item in pair["zh"]]
+                entries.append({
+                    "id": "pair/" + pair["id"], "pair_id": pair["id"],
+                    "kind": "pair", "status": "aligned",
+                    "title": " / ".join(en_titles) + " · " + " / ".join(zh_titles),
+                    "sections": {"en": pair["en"], "zh": pair["zh"]},
+                    "data_file": chapter_files.get(pair["id"]),
+                })
+            else:
+                entries.append({
+                    "id": "en/" + section["id"], "kind": "single",
+                    "status": self._ignored_status(profile, "en", section["id"]),
+                    "title": section["title"],
+                    "sections": {"en": [section["id"]], "zh": []},
+                })
+
+        # Translation-only matter is still part of the publication. Append it
+        # after the source timeline so it can never disappear from the reader.
+        for section in structures["zh"].get("sections", []):
+            if section["id"] in pair_by_section["zh"]:
+                continue
+            entries.append({
+                "id": "zh/" + section["id"], "kind": "single",
+                "status": self._ignored_status(profile, "zh", section["id"]),
+                "title": section["title"],
+                "sections": {"en": [], "zh": [section["id"]]},
+            })
+
+        # A valid spine item can contain only an image or other fixed-layout
+        # content, so text extraction may not have created a section for it.
+        # Keep those documents navigable too: alignment coverage must never be
+        # mistaken for publication coverage.
+        for side in ("en", "zh"):
+            for index, href in enumerate(structures[side].get("spine", []), 1):
+                if href in represented_hrefs[side]:
+                    continue
+                entries.append({
+                    "id": "%s/spine-document-%04d" % (side, index),
+                    "kind": "spine-document", "status": "unmapped",
+                    "title": Path(href).stem.replace("_", " "),
+                    "sections": {"en": [], "zh": []},
+                    "documents": {"en": [href] if side == "en" else [],
+                                  "zh": [href] if side == "zh" else []},
+                })
+
+        status_counts = {}
+        for entry in entries:
+            status_counts[entry["status"]] = status_counts.get(entry["status"], 0) + 1
+        return {
+            "schema_version": 1,
+            "book": {"id": state["id"], "title": state["title"]},
+            "labels": {
+                "en": (manifest_book or {}).get("left", {}).get("label", "English"),
+                "zh": (manifest_book or {}).get("right", {}).get("label", "Chinese"),
+            },
+            "entries": entries,
+            "coverage": {
+                "entries": len(entries), "statuses": status_counts,
+                "spine": {side: len(structures[side].get("spine", []))
+                          for side in ("en", "zh")},
+                "text_sections": {side: len(structures[side].get("sections", []))
+                                  for side in ("en", "zh")},
+            },
+        }
+
+    def _reader_context(self, book_id):
+        state = self.store.get(book_id)
+        paths = self._paths(state)
+        required = [paths["en_structure"], paths["zh_structure"], paths["profile"],
+                    self.manifest_path]
+        if not all(os.path.isfile(path) for path in required):
+            raise ValueError("full EPUB artifacts are unavailable for this book")
+        stamp = tuple(os.path.getmtime(path) for path in required)
+        with self._reader_cache_lock:
+            cached = self._reader_cache.get(book_id)
+            if cached and cached["stamp"] == stamp:
+                return cached
+        en, zh, _ = self._load_structures(state)
+        with open(paths["profile"], encoding="utf-8") as f:
+            profile = json.load(f)
+        manifest_book = self._manifest_book(book_id)
+        publication = self._build_publication(
+            state, {"en": en, "zh": zh}, profile, manifest_book)
+        context = {"stamp": stamp, "state": state, "paths": paths,
+                   "structures": {"en": en, "zh": zh}, "profile": profile,
+                   "manifest_book": manifest_book, "publication": publication}
+        with self._reader_cache_lock:
+            self._reader_cache[book_id] = context
+        return context
+
+    def publication(self, book_id):
+        return self._reader_context(book_id)["publication"]
+
+    @staticmethod
+    def _annotate_blocks(blocks, beads, side, other):
+        actual = "".join(bead.get(side, "") for bead in beads)
+        expected = "".join(("" if index == 0 else "\n\n") + block["text"]
+                           for index, block in enumerate(blocks))
+        bead_ranges, cursor = [], 0
+        for bead in beads:
+            text = bead.get(side, "")
+            start, cursor = cursor, cursor + len(text)
+            if text:
+                bead_ranges.append((start, cursor, bead))
+
+        output, cursor = [], 0
+        for index, block in enumerate(blocks):
+            if index:
+                cursor += 2
+            start, end = cursor, cursor + len(block["text"])
+            overlaps = [bead for bead_start, bead_end, bead in bead_ranges
+                        if bead_start < end and bead_end > start]
+            cursor = end
+            state = "untracked"
+            if overlaps:
+                if any(not bead.get(other, "") for bead in overlaps):
+                    state = "gap"
+                elif any(bead.get("conf") == "loose" for bead in overlaps):
+                    state = "loose"
+                else:
+                    state = "aligned"
+            item = dict(block)
+            item["alignment"] = {
+                "state": state,
+                "beads": [bead.get("id") for bead in overlaps],
+                "score": min((bead.get("score", 1) for bead in overlaps), default=None),
+            }
+            output.append(item)
+        return output, actual == expected
+
+    def publication_entry(self, book_id, entry_id):
+        context = self._reader_context(book_id)
+        entry = next((item for item in context["publication"]["entries"]
+                      if item["id"] == entry_id), None)
+        if entry is None:
+            raise KeyError(entry_id)
+        beads = []
+        if entry.get("data_file"):
+            data_path = os.path.abspath(os.path.join(self.data_dir, entry["data_file"]))
+            if os.path.commonpath([data_path, self.data_dir]) != self.data_dir:
+                raise ValueError("invalid reader data path")
+            with open(data_path, encoding="utf-8") as f:
+                beads = json.load(f).get("beads", [])
+
+        sides = {}
+        for side, other in (("en", "zh"), ("zh", "en")):
+            lookup = {section["id"]: section
+                      for section in context["structures"][side].get("sections", [])}
+            selected = [lookup[section_id] for section_id in entry["sections"][side]]
+            documents = list(entry.get("documents", {}).get(side, []))
+            seen, blocks = set(documents), []
+            for section in selected:
+                hrefs = section.get("source_hrefs") or [section.get("href")]
+                hrefs = [href for href in hrefs if href]
+                for href in hrefs:
+                    if href not in seen:
+                        seen.add(href)
+                        documents.append(href)
+                for block in section.get("blocks", []):
+                    item = dict(block, section_id=section["id"],
+                                candidate_hrefs=hrefs)
+                    blocks.append(item)
+            if beads:
+                blocks, complete = self._annotate_blocks(blocks, beads, side, other)
+            else:
+                complete = True
+                for block in blocks:
+                    block["alignment"] = {"state": entry["status"],
+                                          "beads": [], "score": None}
+            sides[side] = {
+                "documents": documents,
+                "sections": [{"id": section["id"], "title": section["title"],
+                              "fragment": section.get("fragment", "")}
+                             for section in selected],
+                "blocks": blocks,
+                "mapping_complete": complete,
+            }
+        bead_summary = [{"id": bead.get("id"), "conf": bead.get("conf"),
+                         "score": bead.get("score"),
+                         "kind": "gap" if not bead.get("en") or not bead.get("zh") else "link"}
+                        for bead in beads]
+        return {"entry": entry, "sides": sides, "beads": bead_summary}
+
+    def oeb_path(self, book_id, side, relative):
+        if side not in {"en", "zh"}:
+            raise ValueError("invalid publication side")
+        context = self._reader_context(book_id)
+        root = os.path.abspath(context["paths"][side + "_oeb"])
+        path = os.path.abspath(os.path.join(root, os.path.normpath(relative)))
+        if os.path.commonpath([path, root]) != root:
+            raise ValueError("invalid OEB resource path")
+        if not os.path.isfile(path):
+            raise FileNotFoundError(path)
+        return path
 
     @staticmethod
     def _structure_summary(structure):
@@ -513,12 +757,14 @@ def make_handler(library):
         def log_message(self, fmt, *args):
             return
 
-        def _send(self, status, data, content_type, cache="no-store"):
+        def _send(self, status, data, content_type, cache="no-store", headers=None):
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", cache)
             self.send_header("X-Content-Type-Options", "nosniff")
+            for name, value in (headers or {}).items():
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(data)
 
@@ -564,8 +810,23 @@ def make_handler(library):
                 content_type = "application/json; charset=utf-8"
             self._send(200, data, content_type)
 
+        def _oeb(self, book_id, side, relative):
+            file_path = library.oeb_path(book_id, side, unquote(relative))
+            with open(file_path, "rb") as f:
+                data = f.read()
+            content_type = mimetypes.guess_type(file_path)[0] or "application/octet-stream"
+            if file_path.lower().endswith((".html", ".htm", ".xhtml")):
+                content_type = "application/xhtml+xml; charset=utf-8"
+            self._send(200, data, content_type, cache="private, max-age=300", headers={
+                "Content-Security-Policy": (
+                    "default-src 'self' data: blob:; script-src 'none'; "
+                    "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+                    "font-src 'self' data:; object-src 'none'; frame-ancestors 'self'"),
+            })
+
         def do_GET(self):
-            path = urlparse(self.path).path
+            parsed = urlparse(self.path)
+            path = parsed.path
             try:
                 if path == "/api/config":
                     self._json(200, {"languages": LANGUAGES,
@@ -573,12 +834,28 @@ def make_handler(library):
                                      "default_model": library.ollama_model})
                 elif path == "/api/books":
                     self._json(200, {"books": library.list_books()})
+                elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/publication", path):
+                    book_id = path.split("/")[3]
+                    self._json(200, library.publication(book_id))
+                elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/publication-entry", path):
+                    book_id = path.split("/")[3]
+                    entry_id = parse_qs(parsed.query).get("entry", [""])[0]
+                    if not entry_id:
+                        raise ValueError("entry query parameter is required")
+                    self._json(200, library.publication_entry(book_id, entry_id))
+                elif (match := re.fullmatch(
+                        r"/api/books/([a-z0-9][a-z0-9-]*)/oeb/(en|zh)/(.+)", path)):
+                    self._oeb(*match.groups())
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*", path):
                     self._json(200, library.detail(path.rsplit("/", 1)[-1]))
                 else:
                     self._static(path)
             except KeyError:
                 self._json(404, {"error": "book not found"})
+            except FileNotFoundError:
+                self._json(404, {"error": "publication resource not found"})
+            except ValueError as exc:
+                self._json(400, {"error": str(exc)})
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 

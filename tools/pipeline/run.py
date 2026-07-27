@@ -62,9 +62,13 @@ def blocks_for(ids, lookup):
     result = []
     for section_id in ids:
         for block in lookup[section_id]["blocks"]:
-            result.append({"text": block["text"],
-                           "sep": "" if not result else "\n\n",
-                           "is_verse": False})
+            item = {"text": block["text"],
+                    "sep": "" if not result else "\n\n",
+                    "is_verse": False,
+                    "section_id": section_id}
+            if block.get("locator"):
+                item["locator"] = dict(block["locator"])
+            result.append(item)
     return result
 
 

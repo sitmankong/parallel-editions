@@ -65,10 +65,17 @@ def segment(blocks, lang, en_segmenter=None):
         prev_end = 0
         for k, (a, b) in enumerate(spans):
             sep = (blk["sep"] if k == 0 else "") + text[prev_end:a]
-            sents.append({"text": text[a:b], "sep": sep})
+            sent = {"text": text[a:b], "sep": sep}
+            if blk.get("locator"):
+                sent["locator"] = dict(blk["locator"], start=a, end=b)
+            if blk.get("section_id"):
+                sent["section_id"] = blk["section_id"]
+            sents.append(sent)
             prev_end = b
         if prev_end < len(text):                    # trailing whitespace → keep on last sentence
             sents[-1]["text"] += text[prev_end:]
+            if sents[-1].get("locator"):
+                sents[-1]["locator"]["end"] = len(text)
     return sents
 
 def flat_for_embed(sent_text):

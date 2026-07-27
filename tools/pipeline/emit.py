@@ -47,17 +47,26 @@ def fill_gaps(beads, src_num, tgt_num):
 def bead_text(sents, idxs):
     return "".join(sents[k]["sep"] + sents[k]["text"] for k in idxs)
 
+
+def bead_locators(sents, idxs):
+    return [sents[k]["locator"] for k in idxs if sents[k].get("locator")]
+
 def to_reader_json(pair, chapter, title, en_sents, zh_sents, beads, scores, loose_below):
     recs = []
     for i, ((e_idx, z_idx), sc) in enumerate(zip(beads, scores)):
         kind = "gap" if (not e_idx or not z_idx) else "link"
-        recs.append({
+        record = {
             "id": "a%d" % i,
             "conf": "gold" if (kind == "link" and sc >= loose_below) else "loose",
             "score": round(sc, 3),
             "en": bead_text(en_sents, e_idx),
             "zh": bead_text(zh_sents, z_idx),
-        })
+        }
+        locators = {"en": bead_locators(en_sents, e_idx),
+                    "zh": bead_locators(zh_sents, z_idx)}
+        if locators["en"] or locators["zh"]:
+            record["locators"] = locators
+        recs.append(record)
     # verbatim reconstruction check, per side
     for side, sents in (("en", en_sents), ("zh", zh_sents)):
         got = "".join(r[side] for r in recs)

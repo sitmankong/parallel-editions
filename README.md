@@ -34,6 +34,20 @@ Uploaded EPUBs and job state stay under `work/app-library/` and remain local.
 Successful reader output goes to `data/`. The first product version supports an
 English original with a Chinese translation.
 
+The reading view uses the calibre-normalized OEB publication as its source of
+truth. It walks the complete OPF spine on both sides, renders the original XHTML
+(including images, headings, notes and edition-only pages), and adds sentence
+alignment as a visual overlay. Text excluded from alignment remains available in
+the section selector and is marked as outside alignment, so missing or incorrect
+coverage is visible instead of being silently cut from the book. Existing books
+without stored OEB work artifacts continue to use the legacy generated-JSON view.
+
+The reader's **Appearance** panel provides Paper, Sepia, Mist and Night color
+schemes; separate English and Chinese font choices; and controls for font size,
+line height, paragraph spacing, page margin and text width. Preferences are saved
+in the browser and applied to the complete XHTML publication on both sides, not
+only to the alignment overlay. **Reset** restores the book-reading defaults.
+
 ## Pipeline CLI
 
 Requirements: calibre, the project virtual environment, and optionally an

@@ -13,6 +13,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import app as app_mod
 import pairing
+import emit
 
 
 def epub_bytes():
@@ -201,6 +202,80 @@ class AppTest(unittest.TestCase):
             self.assertIn("structures", detail)
             self.assertIn("profile", detail)
             self.assertEqual(detail["profile"]["review"]["status"], "reviewed")
+
+    def test_full_publication_keeps_aligned_and_excluded_sections_visible(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data_dir = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
+            library = app_mod.LocalLibrary(root, data_dir)
+            book_id = "full-book-12345678"
+            state = {
+                "schema_version": 1, "id": book_id, "title": "Full Book",
+                "status": "ready", "created_at": app_mod.utc_now(),
+                "paths": {"source": "a.epub", "translation": "b.epub"},
+                "progress": {}, "log": [],
+            }
+            library.store.save(state)
+            paths = library._paths(state)
+            for side in ("en", "zh"):
+                os.makedirs(paths[side + "_oeb"], exist_ok=True)
+            Path(paths["en_oeb"], "one.xhtml").write_text("<html/>", encoding="utf-8")
+            Path(paths["en_oeb"], "extra.xhtml").write_text("<html/>", encoding="utf-8")
+            Path(paths["en_oeb"], "plate.svg").write_text("<svg/>", encoding="utf-8")
+            Path(paths["zh_oeb"], "one.xhtml").write_text("<html/>", encoding="utf-8")
+            Path(paths["zh_oeb"], "extra.xhtml").write_text("<html/>", encoding="utf-8")
+
+            def section_item(side, number, title, href, text):
+                return {
+                    "id": "%s-s%04d" % (side, number), "title": title,
+                    "unit_type": "chapter", "number": number, "part_number": None,
+                    "href": href, "source_hrefs": [href], "fragment": "",
+                    "char_count": len(text), "heading_blocks": [],
+                    "blocks": [{"type": "paragraph", "text": text,
+                                "locator": {"href": href, "position": 2}}],
+                }
+
+            en = {"metadata": {}, "spine": ["one.xhtml", "extra.xhtml", "plate.svg"],
+                  "sections": [section_item("en", 1, "One", "one.xhtml", "Hello."),
+                               section_item("en", 2, "Appendix", "extra.xhtml", "Extra.")]}
+            zh = {"metadata": {}, "spine": ["one.xhtml", "extra.xhtml"],
+                  "sections": [section_item("zh", 1, "One ZH", "one.xhtml", "Ni hao."),
+                               section_item("zh", 2, "Afterword", "extra.xhtml", "After.")]}
+            app_mod.atomic_json(paths["en_structure"], en)
+            app_mod.atomic_json(paths["zh_structure"], zh)
+            profile = {
+                "pairs": [{"id": "ch01", "en": ["en-s0001"], "zh": ["zh-s0001"]}],
+                "diagnostics": {"ignored": {
+                    "en": {"excluded": ["en-s0002"], "no_counterpart": [],
+                           "outside_body_range": []},
+                    "zh": {"excluded": [], "no_counterpart": ["zh-s0002"],
+                           "outside_body_range": []},
+                }},
+            }
+            app_mod.atomic_json(paths["profile"], profile)
+            emit.write_chapter(book_id, "ch01", {
+                "meta": {}, "beads": [{
+                    "id": "a0", "conf": "gold", "score": 0.9,
+                    "en": "Hello.", "zh": "Ni hao.",
+                }],
+            }, data_dir)
+            emit.upsert_book_manifest(
+                book_id, "Full Book", "English", "Chinese",
+                [{"id": "ch01", "title": "One", "file": book_id + "/ch01.json"}],
+                data_dir)
+
+            publication = library.publication(book_id)
+            self.assertEqual([entry["status"] for entry in publication["entries"]],
+                             ["aligned", "excluded", "no-counterpart", "unmapped"])
+            plate = library.publication_entry(book_id, "en/spine-document-0003")
+            self.assertEqual(plate["sides"]["en"]["documents"], ["plate.svg"])
+            detail = library.publication_entry(book_id, "pair/ch01")
+            self.assertTrue(detail["sides"]["en"]["mapping_complete"])
+            self.assertEqual(detail["sides"]["en"]["blocks"][0]["alignment"]["state"],
+                             "aligned")
+            self.assertEqual(library.oeb_path(book_id, "en", "one.xhtml"),
+                             os.path.join(paths["en_oeb"], "one.xhtml"))
+            with self.assertRaises(ValueError):
+                library.oeb_path(book_id, "en", "../structure.json")
 
 
 if __name__ == "__main__":

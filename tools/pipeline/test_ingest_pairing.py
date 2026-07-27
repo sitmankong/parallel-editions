@@ -10,6 +10,7 @@ import ingest
 import pairing
 import emit
 import quality
+import segment
 
 
 OPF = """<?xml version='1.0' encoding='utf-8'?>
@@ -62,6 +63,29 @@ class IngestPairingTest(unittest.TestCase):
             self.assertEqual(en["sections"][0]["heading_blocks"][0]["text"],
                              "Chapter 1 Beginning")
             self.assertGreater(en["sections"][0]["char_count"], 100)
+            locator = en["sections"][0]["blocks"][0]["locator"]
+            self.assertEqual(locator["href"], "one.xhtml")
+            self.assertGreater(locator["position"], 0)
+
+    def test_sentence_and_bead_locators_preserve_oeb_provenance(self):
+        class Segmenter:
+            @staticmethod
+            def segment(_text):
+                return ["First sentence. ", "Second sentence."]
+
+        blocks = [{
+            "text": "First sentence. Second sentence.", "sep": "",
+            "section_id": "en-s0001",
+            "locator": {"href": "one.xhtml", "position": 4},
+        }]
+        sentences = segment.segment(blocks, "en", Segmenter())
+        self.assertEqual(sentences[0]["locator"],
+                         {"href": "one.xhtml", "position": 4, "start": 0, "end": 15})
+        self.assertEqual(sentences[1]["section_id"], "en-s0001")
+        doc = emit.to_reader_json(
+            "book", "ch01", "One", sentences, sentences,
+            [([0], [0]), ([1], [1])], [0.9, 0.8], 0.55)
+        self.assertEqual(doc["beads"][0]["locators"]["en"][0]["href"], "one.xhtml")
 
     def test_spine_only_text_is_preserved_and_split_continuations_are_merged(self):
         opf = """<?xml version='1.0' encoding='utf-8'?>

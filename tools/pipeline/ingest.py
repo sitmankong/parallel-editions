@@ -177,6 +177,7 @@ def _parse_document(path):
                     "type": "heading" if _local(node.tag) in HEADING_TAGS else "paragraph",
                     "text": text,
                     "position": here,
+                    "element_id": node_id,
                 })
             return
         for child in list(node):
@@ -313,12 +314,22 @@ def _split_family(href):
     return re.sub(r"_split_\d+(?=\.[^./]+$)", "", href, flags=re.I) if match else None
 
 
-def _plain_blocks(document):
-    blocks, _anchors = document
-    result = [dict(block) for block in blocks]
-    for block in result:
-        block.pop("position", None)
+def _located_block(block, href):
+    """Copy an extracted block and retain its stable OEB provenance."""
+    result = dict(block)
+    result["locator"] = {
+        "href": href,
+        "position": result.pop("position", 0),
+    }
+    if result.get("element_id"):
+        result["locator"]["element_id"] = result["element_id"]
+    result.pop("element_id", None)
     return result
+
+
+def _plain_blocks(document, href):
+    blocks, _anchors = document
+    return [_located_block(block, href) for block in blocks]
 
 
 def _synthetic_title(href, blocks):
@@ -420,8 +431,7 @@ def parse_oeb(oeb_dir, side=None):
                 blocks = [dict(block) for block in all_blocks
                           if block["position"] >= start_pos and
                           (end_pos is None or block["position"] < end_pos)]
-                for block in blocks:
-                    block.pop("position", None)
+                blocks = [_located_block(block, href) for block in blocks]
                 heading_count = _looks_like_heading(blocks, entry["title"]) \
                     if entry["unit_type"] == "chapter" else 0
                 heading_blocks, body_blocks = blocks[:heading_count], blocks[heading_count:]
@@ -445,7 +455,7 @@ def parse_oeb(oeb_dir, side=None):
             previous_href = href
             continue
 
-        blocks = _plain_blocks(documents[href])
+        blocks = _plain_blocks(documents[href], href)
         if not blocks:
             previous_href = href
             continue
