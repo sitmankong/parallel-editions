@@ -277,6 +277,58 @@ class AppTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 library.oeb_path(book_id, "en", "../structure.json")
 
+    def test_low_confidence_reviews_are_validated_and_persisted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data_dir = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
+            library = app_mod.LocalLibrary(root, data_dir)
+            book_id = "review-book"
+            emit.upsert_book_manifest(
+                book_id, "Review Book", "English", "Chinese",
+                [{"id": "chapter-1", "title": "Chapter 1",
+                  "file": book_id + "/chapter-1.json"}], data_dir)
+            emit.write_chapter(book_id, "chapter-1", {
+                "meta": {}, "beads": [
+                    {"id": "a0", "conf": "loose", "score": 0.42,
+                     "en": "A doubtful match.", "zh": "一個可疑的配對。"},
+                    {"id": "a1", "conf": "gold", "score": 0.91,
+                     "en": "A strong match.", "zh": "一個可靠的配對。"},
+                    {"id": "a2", "conf": "loose", "score": 0.1,
+                     "en": "A gap.", "zh": ""},
+                ],
+            }, data_dir)
+
+            initial = library.alignment_reviews(book_id)
+            self.assertEqual(initial["counts"], {
+                "total": 1, "confirmed": 0, "flagged": 0, "remaining": 1})
+            self.assertEqual(initial["items"][0]["entry_id"], "chapter-1")
+
+            saved = library.review_alignment(
+                book_id, "chapter-1", "a0", "confirmed")
+            self.assertEqual(saved["counts"]["confirmed"], 1)
+            restarted = app_mod.LocalLibrary(root, data_dir)
+            self.assertEqual(
+                restarted.alignment_reviews(book_id)["items"][0]["decision"],
+                "confirmed")
+
+            emit.write_chapter(book_id, "chapter-1", {
+                "meta": {}, "beads": [{
+                    "id": "a0", "conf": "loose", "score": 0.5,
+                    "en": "The alignment changed.", "zh": "配對內容已改變。",
+                }],
+            }, data_dir)
+            self.assertIsNone(
+                restarted.alignment_reviews(book_id)["items"][0]["decision"])
+
+            cleared = restarted.review_alignment(
+                book_id, "chapter-1", "a0", "unreviewed")
+            self.assertEqual(cleared["counts"]["remaining"], 1)
+            with self.assertRaisesRegex(ValueError, "not a current low-confidence"):
+                restarted.review_alignment(
+                    book_id, "chapter-1", "a1", "confirmed")
+            with self.assertRaisesRegex(ValueError, "decision must be"):
+                restarted.review_alignment(
+                    book_id, "chapter-1", "a0", "maybe")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -48,6 +48,17 @@ line height, paragraph spacing, page margin and text width. Preferences are save
 in the browser and applied to the complete XHTML publication on both sides, not
 only to the alignment overlay. **Reset** restores the book-reading defaults.
 
+Low-confidence links can be verified without leaving the reading view. Select a
+yellow passage, or use **Review** to jump to the next unreviewed link, then choose
+**Looks right**, **Needs fix**, or **Later**. Verified links return to normal text
+(green appears only while selected), while flagged links remain red. The review
+panel stays open after a decision so an accidental confirmation can be reverted
+with **Undo confirmation** (or `U`); a past decision can also be reopened by
+selecting that passage again. Decisions are saved in a separate local review ledger under
+`work/app-library/.alignment-reviews/`; they never overwrite generated alignment
+JSON, and content fingerprints prevent stale decisions from being applied after
+an alignment changes.
+
 ## Pipeline CLI
 
 Requirements: calibre, the project virtual environment, and optionally an
