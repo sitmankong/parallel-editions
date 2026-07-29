@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+# SPDX-License-Identifier: GPL-3.0-only
+# Portions are adapted from Bertalign. See THIRD_PARTY_NOTICES.md.
 """Bertalign's two-step DP driven directly via corelib (bypasses the Bertalign class,
 whose __init__ calls googletrans for language detection). We do our own LaBSE
 embedding (CUDA/MPS if available) and compute a per-bead confidence score the original

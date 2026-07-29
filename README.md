@@ -6,6 +6,8 @@ OEB, the OPF spine and TOC become auditable structure JSON, and chapter pairing
 is stored as editable data rather than Python rules. The alignment output powers
 the parallel reading view in `reader.html`.
 
+![Parallel Editions showing the bilingual Analects EPUB with alignment review](docs/images/reader-demo.png)
+
 Here, book-agnostic means there are no title- or author-specific code paths. The
 current pipeline is still intentionally English/Chinese-specific, expects a
 usable EPUB spine/TOC, and may need an edited structure profile for unnumbered,
@@ -13,7 +15,17 @@ abridged, or substantially reordered editions.
 
 ## Local app
 
-The normal product flow is available through one local application:
+Prerequisites are Python 3.11 or newer, Git with submodule support, and
+[Calibre](https://calibre-ebook.com/) for EPUB normalization. Clone and prepare
+the project with:
+
+```bash
+git clone --recurse-submodules https://github.com/sitmankong/parallel-editions.git
+cd parallel-editions
+python tools/setup_venv.py
+```
+
+The normal product flow is then available through one local application:
 
 ```powershell
 .venv\Scripts\python.exe tools\app.py `
@@ -34,6 +46,13 @@ It opens `http://127.0.0.1:8765/` and provides:
 Uploaded EPUBs and job state stay under `work/app-library/` and remain local.
 Successful reader output goes to `data/`. The first product version supports an
 English original with a Chinese translation.
+
+> [!WARNING]
+> This is a local-only application. Its HTTP server has no authentication,
+> authorization, TLS, rate limiting, or hardening for hostile uploads. Keep the
+> default `--host 127.0.0.1`; do not bind it to `0.0.0.0`, expose its port to a
+> LAN or the public internet, or process EPUB files you do not trust. Remote
+> deployment is not a supported configuration, even behind a reverse proxy.
 
 For a private library shared between Windows and macOS with Syncthing, keep the
 Git checkout separate and start the app with a portable root:
@@ -182,3 +201,15 @@ $env:PYTHONPATH = (Resolve-Path 'tools\pipeline').Path
 $env:PYTHONUTF8 = '1'
 .venv\Scripts\python.exe -m unittest discover -s tools\pipeline -p 'test*.py'
 ```
+
+## License and attribution
+
+Parallel Editions software is licensed under the
+[GNU General Public License v3.0 only](LICENSE). It incorporates and adapts
+parts of [Bertalign](https://github.com/bfsujason/bertalign), which is also
+GPL-3.0 licensed. Exact integration notes and upstream attribution are in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Demo texts are not relicensed as project code. The classical selections are
+public domain, while the MDN adaptation remains CC BY-SA 2.5 or later; see
+[data/README.md](data/README.md) for source-by-source provenance and terms.

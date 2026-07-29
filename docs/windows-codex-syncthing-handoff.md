@@ -4,27 +4,17 @@ Copy this entire document into the Codex task running on the Windows device.
 The task is validation and device setup only. Do not merge `main`, rewrite Git
 history, or modify the production library.
 
-## Context from the MacBook
+## Private setup information
 
-- GitHub repository: `https://github.com/sitmankong/parallel-editions.git`
-- Remote feature branch: `origin/codex/syncthing-library`
-- Tested implementation commit: `<REWRITTEN_COMMIT>`
-- Mac Syncthing version: `2.1.2`
-- Mac Syncthing Device ID:
-  `<SYNCTHING_DEVICE_ID_REMOVED>`
-- Mac development test folder (its operational identifiers predate the Parallel
-  Editions rename and must not be changed without reconfiguring Syncthing):
-  - Folder ID: `parallel-editions-library-test`
-  - Label: `Parallel Editions Library Test`
-  - Path on Mac: `/path/to/ParallelEditionsLibrary-Test`
-  - Size when seeded: about 192 KiB
-  - Folder type: Send & Receive
-  - Versioning: Staggered, 30 days
-- Mac production folder exists separately as
-  `parallel-editions-library`. **Do not request, share, edit, or test against
-  that production folder in this task.**
-- The Mac app is stopped and its writer lock is clear. Syncthing itself is
-  running as a login service.
+Before starting, exchange the two Syncthing Device IDs through a private
+channel. Never paste a real Device ID, username, home-directory path, or
+production folder identifier into this document, a commit, or a public issue.
+
+Create a disposable Send & Receive test folder on the first device, with
+Staggered File Versioning enabled for 30 days. Keep it separate from both the
+Git checkout and every production library. Record its identifiers and local
+path outside the repository, and stop every writable Parallel Editions process
+before testing the cross-device lock.
 
 The feature adds:
 
@@ -69,7 +59,6 @@ git fetch origin
 git switch codex/syncthing-library
 git pull --ff-only origin codex/syncthing-library
 git rev-parse HEAD
-git merge-base --is-ancestor <REWRITTEN_COMMIT> HEAD
 ```
 
 If the local branch does not exist, create it tracking the remote branch:
@@ -79,8 +68,7 @@ git switch --track -c codex/syncthing-library origin/codex/syncthing-library
 ```
 
 If the worktree is dirty, stop and report the files instead of changing branch.
-The final ancestry command must exit successfully; branch HEAD may be newer than
-`<REWRITTEN_COMMIT>` because this handoff document is a follow-up commit.
+Record the checked-out full commit SHA in the private test report.
 
 Run the repository tests before configuring private data:
 
@@ -90,7 +78,7 @@ $env:PYTHONUTF8 = '1'
 .venv\Scripts\python.exe -m unittest discover -s tools\pipeline -p 'test*.py'
 ```
 
-Expected result from the Mac candidate: 34 tests pass. If the Windows virtual
+Expected result: 44 tests pass. If the Windows virtual
 environment does not exist, follow `README.md` / `tools\setup_venv.py` to create
 it, then rerun the tests. Calibre and Ollama are not required for the initial
 read-only sync smoke test.
@@ -106,13 +94,12 @@ GUI bound to localhost. Report:
 - whether automatic startup is enabled;
 - local GUI address, normally `http://127.0.0.1:8384`.
 
-Add the Mac as a remote device using the Device ID above. The Mac must then
-accept the Windows device. If approval has not happened, stop at this point and
-give the Windows Device ID to the user so they can return it to the Mac Codex or
-approve it in the Mac Syncthing UI.
+Add the first device using the Device ID exchanged privately. The first device
+must then accept the Windows device. If approval has not happened, stop and
+exchange the Windows Device ID privately. Do not commit either identifier.
 
-After the Mac shares `parallel-editions-library-test`, accept only that folder
-on Windows. Recommended empty path:
+After the first device shares the disposable test folder, accept only that
+folder on Windows. Recommended empty path:
 
 ```text
 %USERPROFILE%\ParallelEditionsLibrary-Test
@@ -217,11 +204,12 @@ Return a concise report containing:
 
 - checked-out branch and full commit SHA;
 - automated test result;
-- Syncthing version and Windows Device ID;
+- Syncthing version and confirmation that the Device ID was exchanged privately;
 - chosen Windows test-library path;
 - pairing and Up to Date status;
 - read-only smoke-test results;
 - local writer-lock test results;
 - any Syncthing conflict files or case-sensitivity warnings;
 - whether the coordinated Mac rejection test is ready to run;
-- confirmation that the production folder and `main` were untouched.
+- confirmation that the production folder and `main` were untouched;
+- confirmation that no Device ID or user-specific path was written to the repo.
