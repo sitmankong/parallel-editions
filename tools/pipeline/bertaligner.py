@@ -8,8 +8,12 @@ tool does not expose: cosine(LaBSE(src group), LaBSE(tgt group))."""
 import os, sys, types, importlib.util
 import numpy as np
 
-VENDOR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                      "vendor", "bertalign", "bertalign", "corelib.py")
+if bool(getattr(sys, "frozen", False)):
+    VENDOR = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(__file__)),
+                          "engine", "vendor", "bertalign", "corelib.py")
+else:
+    VENDOR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                          "vendor", "bertalign", "bertalign", "corelib.py")
 
 class _NumpyIndexFlatIP:
     """Drop-in for faiss.IndexFlatIP — real faiss segfaults on macOS when loaded

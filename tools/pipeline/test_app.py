@@ -36,6 +36,82 @@ def structure(side):
 
 
 class AppTest(unittest.TestCase):
+    def test_packaged_user_data_paths_follow_each_operating_system(self):
+        self.assertEqual(
+            app_mod.user_data_root("Darwin", {}, "/Users/tester"),
+            "/Users/tester/Library/Application Support/Parallel Editions")
+        self.assertEqual(
+            app_mod.user_data_root(
+                "Windows", {"LOCALAPPDATA": r"C:\Users\tester\AppData\Local"},
+                r"C:\Users\tester"),
+            os.path.join(r"C:\Users\tester\AppData\Local", "Parallel Editions"))
+        self.assertEqual(
+            app_mod.user_data_root(
+                "Linux", {"XDG_DATA_HOME": "/home/tester/.data"}, "/home/tester"),
+            "/home/tester/.data/parallel-editions")
+
+    def test_packaged_demo_seed_never_overwrites_existing_reader_data(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = os.path.join(tmp, "bundled")
+            destination = os.path.join(tmp, "writable")
+            os.makedirs(os.path.join(source, "demo"))
+            os.makedirs(os.path.join(destination, "demo"))
+            Path(source, "manifest.example.json").write_text("bundled", encoding="utf-8")
+            Path(source, "demo", "chapter.json").write_text("bundled", encoding="utf-8")
+            Path(destination, "demo", "chapter.json").write_text("user", encoding="utf-8")
+
+            app_mod.seed_packaged_reader_data(destination, source)
+
+            self.assertEqual(
+                Path(destination, "manifest.example.json").read_text(encoding="utf-8"),
+                "bundled")
+            self.assertEqual(
+                Path(destination, "demo", "chapter.json").read_text(encoding="utf-8"),
+                "user")
+
+    def test_explicit_alignment_engine_must_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = os.path.join(tmp, "parallel-editions-aligner")
+            Path(engine).touch()
+            self.assertEqual(app_mod.alignment_engine_command(engine),
+                             [os.path.abspath(engine)])
+            self.assertIsNone(app_mod.alignment_engine_command(engine + "-missing"))
+
+    def test_core_only_library_rejects_alignment_with_clear_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"),
+                alignment_command=None)
+            with self.assertRaisesRegex(app_mod.AlignmentUnavailableError,
+                                        "not installed"):
+                library.run_alignment("any-book")
+
+    def test_alignment_sidecar_omits_ollama_unless_explicitly_enabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            state = {
+                "id": "book-id", "title": "Book",
+                "paths": {"source": "original.epub", "translation": "translation.epub"},
+                "alignment": {"model": None, "refine": False},
+            }
+            paths = {"work_root": os.path.join(tmp, "work")}
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"),
+                calibre="ebook-convert", device="cpu",
+                alignment_command=["parallel-editions-aligner"])
+
+            command = library._alignment_process_command(state, paths)
+
+            self.assertEqual(command[0], "parallel-editions-aligner")
+            self.assertNotIn("--refine", command)
+            self.assertNotIn("--llm-model", command)
+            self.assertEqual(command[-4:], ["--calibre", "ebook-convert",
+                                            "--device", "cpu"])
+
+            state["alignment"] = {"model": "qwen3.5:4b", "refine": True}
+            refined = library._alignment_process_command(state, paths)
+            self.assertIn("--refine", refined)
+            self.assertEqual(refined[refined.index("--llm-model") + 1], "qwen3.5:4b")
+
     def test_library_root_derives_portable_data_and_job_directories(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = os.path.join(tmp, "portable-library")

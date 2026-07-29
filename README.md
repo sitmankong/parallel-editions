@@ -33,6 +33,10 @@ The normal product flow is then available through one local application:
   --device cuda
 ```
 
+This runs deterministic LaBSE/Bertalign without a local LLM. Add
+`--enable-refinement --ollama-model <model>` only when an Ollama refinement pass
+is wanted.
+
 It opens `http://127.0.0.1:8765/` and provides:
 
 1. a persistent library and **Import new book** wizard;
@@ -40,12 +44,28 @@ It opens `http://127.0.0.1:8765/` and provides:
 3. Structure Review for boundaries, hard anchors, exclusions and
    no-counterpart sections;
 4. explicit structure confirmation;
-5. a background Bertalign + Ollama job with chapter progress;
+5. a background Bertalign job, with optional Ollama refinement and chapter
+   progress;
 6. quality-gated publication and a direct **Start reading** action.
 
 Uploaded EPUBs and job state stay under `work/app-library/` and remain local.
 Successful reader output goes to `data/`. The first product version supports an
 English original with a Chinese translation.
+
+## Desktop packaging
+
+The distribution layout separates the lightweight **Core** application from the
+optional **Alignment Engine**. Core contains the Reader, library, structure and
+human-review flows, but no PyTorch or LaBSE dependency. Platform-specific engine
+packages add Bertalign/LaBSE only on machines that perform alignment; model
+weights remain a first-use download. Ollama is not part of either package and
+refinement is disabled unless Core starts with `--enable-refinement`.
+
+PyInstaller specifications, Windows Inno Setup input, the macOS DMG builder,
+dependency groups and clean-build instructions are in
+[`packaging/README.md`](packaging/README.md). Packaged applications store their
+default writable library in the operating system's per-user application-data
+directory. `--library-root` continues to select a portable Syncthing library.
 
 > [!WARNING]
 > This is a local-only application. Its HTTP server has no authentication,
@@ -181,8 +201,9 @@ Use `--data-dir` and `--work-dir` to keep a trial run outside the repository.
 When refinement is enabled, `report.json` records every baseline window, model
 response, validation error, score and acceptance decision for later review.
 
-Ollama is the default LLM provider. The native API is used with thinking disabled,
-JSON-constrained output and a generation token cap. On an 8 GB Mac, the 6.6 GB
+When refinement is enabled, Ollama is the default LLM provider. The native API
+is used with thinking disabled, JSON-constrained output and a generation token
+cap. On an 8 GB Mac, the 6.6 GB
 `qwen3.5:9b` model spills most layers to CPU and is not practical for a full-book
 refine pass; `qwen3.5:4b` uses the same interface and is the sensible local fallback.
 

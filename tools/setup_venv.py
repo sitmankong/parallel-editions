@@ -45,7 +45,10 @@ def main():
     venv_dir = args.venv.resolve()
     if not venv_python(venv_dir).exists():
         print("Creating", venv_dir)
-        venv.EnvBuilder(with_pip=True).create(venv_dir)
+        # POSIX framework/embedded Python executables may use an rpath relative
+        # to their original installation. Copying that launcher into a venv can
+        # make libpython unresolvable; the standard CLI uses symlinks here too.
+        venv.EnvBuilder(with_pip=True, symlinks=os.name != "nt").create(venv_dir)
     python = venv_python(venv_dir)
 
     use_cuda = not args.cpu and has_nvidia_gpu()

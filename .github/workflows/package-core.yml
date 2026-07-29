@@ -1,0 +1,53 @@
+name: Package Core
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  macos-core:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Core build tools
+        run: python -m pip install --disable-pip-version-check -r requirements/core.txt -r requirements/build.txt
+      - name: Build and verify Core DMG
+        run: |
+          PYTHON_BIN=python3 packaging/macos/build.sh core
+          hdiutil verify dist/packages/ParallelEditions-*-core.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallel-editions-macos-core-unsigned
+          path: dist/packages/*-core.dmg
+          if-no-files-found: error
+
+  windows-core:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Core build tools and Inno Setup
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements/core.txt -r requirements/build.txt
+          choco install innosetup --no-progress -y
+      - name: Build Core installer
+        shell: pwsh
+        run: packaging\windows\build.ps1 -Target core -Python python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parallel-editions-windows-core-unsigned
+          path: dist/installer/*.exe
+          if-no-files-found: error

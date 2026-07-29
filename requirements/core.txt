@@ -1,0 +1,2 @@
+# Parallel Editions Core intentionally uses only the Python standard library.
+# Keep ML packages out of this file so Reader-only installers stay small.

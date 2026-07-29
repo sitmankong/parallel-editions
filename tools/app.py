@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import io
 import json
 import mimetypes
 import os
+import platform
 import re
 import shutil
 import socket
@@ -26,9 +28,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
 
+APP_NAME = "Parallel Editions"
+APP_VERSION = "0.1.0"
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FROZEN = bool(getattr(sys, "frozen", False))
+RESOURCE_ROOT = os.path.join(getattr(sys, "_MEIPASS", PROJECT), "resources") if FROZEN else PROJECT
 PIPELINE_DIR = os.path.join(PROJECT, "tools", "pipeline")
-PACKAGED_DEMO_JOB_ROOT = os.path.join(PROJECT, "demo", "library", "jobs")
+PACKAGED_DEMO_JOB_ROOT = os.path.join(RESOURCE_ROOT, "demo", "library", "jobs")
+PACKAGED_READER_DATA = os.path.join(RESOURCE_ROOT, "data")
 sys.path.insert(0, PIPELINE_DIR)
 
 import ingest  # noqa: E402
@@ -53,6 +60,69 @@ class LibraryReadOnlyError(RuntimeError):
 
 class LibraryLockError(RuntimeError):
     """Raised when another synced device owns the portable library."""
+
+
+class AlignmentUnavailableError(RuntimeError):
+    """Raised when this Core installation has no Alignment Engine."""
+
+
+def user_data_root(system=None, environ=None, home=None):
+    """Return the writable per-user application directory for packaged builds."""
+    system = system or platform.system()
+    environ = environ or os.environ
+    home = os.path.abspath(os.path.expanduser(home or "~"))
+    if system == "Windows":
+        base = environ.get("LOCALAPPDATA") or environ.get("APPDATA")
+        return os.path.join(base or home, APP_NAME)
+    if system == "Darwin":
+        return os.path.join(home, "Library", "Application Support", APP_NAME)
+    base = environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
+    return os.path.join(base, "parallel-editions")
+
+
+def seed_packaged_reader_data(destination, source=PACKAGED_READER_DATA):
+    """Copy missing bundled demo data into a writable library without overwrites."""
+    if not os.path.isdir(source):
+        return
+    for root, _, files in os.walk(source):
+        relative_root = os.path.relpath(root, source)
+        target_root = destination if relative_root == "." else os.path.join(destination, relative_root)
+        os.makedirs(target_root, exist_ok=True)
+        for filename in files:
+            target = os.path.join(target_root, filename)
+            if not os.path.exists(target):
+                shutil.copy2(os.path.join(root, filename), target)
+
+
+def alignment_engine_command(explicit=None, frozen=FROZEN):
+    """Resolve the optional sidecar, retaining the source-tree workflow for developers."""
+    if explicit:
+        path = os.path.abspath(os.path.expanduser(explicit))
+        return [path] if os.path.isfile(path) else None
+    configured = os.environ.get("PARALLEL_EDITIONS_ALIGNER")
+    if configured:
+        path = os.path.abspath(os.path.expanduser(configured))
+        return [path] if os.path.isfile(path) else None
+    if not frozen:
+        script = os.path.join(PIPELINE_DIR, "run.py")
+        dependencies = ("numpy", "numba", "sentence_transformers")
+        ready = os.path.isfile(script) and all(importlib.util.find_spec(name)
+                                               for name in dependencies)
+        return [sys.executable, "-u", script] if ready else None
+
+    executable_dir = os.path.dirname(os.path.abspath(sys.executable))
+    names = (["ParallelEditionsAligner.exe", "parallel-editions-aligner.exe"]
+             if os.name == "nt" else ["parallel-editions-aligner", "Parallel Editions Aligner"])
+    candidates = [os.path.join(executable_dir, name) for name in names]
+    candidates.extend(os.path.join(executable_dir, "engine", name) for name in names)
+    if platform.system() == "Darwin":
+        app_resources = os.path.abspath(os.path.join(executable_dir, "..", "Resources", "engine"))
+        candidates.extend(os.path.join(app_resources, name) for name in names)
+    engine_dir = os.path.join(user_data_root(), "engine")
+    candidates.extend(os.path.join(engine_dir, name) for name in names)
+    candidates.extend(os.path.join(engine_dir, "ParallelEditionsAligner", name)
+                      for name in names)
+    return next(([path] for path in candidates if os.path.isfile(path)), None)
 
 
 def utc_now():
@@ -276,6 +346,7 @@ class JobStore:
 class LocalLibrary:
     def __init__(self, job_root, data_dir, calibre=None, device=None,
                  ollama_model="qwen3.5:9b", read_only=False, writer_lock=None,
+                 alignment_command=None, enable_refinement=False,
                  demo_job_root=PACKAGED_DEMO_JOB_ROOT):
         self.store = JobStore(job_root, create=not read_only)
         self.demo_store = (JobStore(demo_job_root, create=False)
@@ -290,6 +361,8 @@ class LocalLibrary:
         self.calibre = calibre
         self.device = device
         self.ollama_model = ollama_model
+        self.alignment_command = list(alignment_command or [])
+        self.enable_refinement = bool(enable_refinement)
         self._threads = {}
         self._threads_lock = threading.Lock()
         self._alignment_lock = threading.Lock()
@@ -890,6 +963,9 @@ class LocalLibrary:
 
     def run_alignment(self, book_id, model=None):
         self.require_writable()
+        if not self.alignment_command:
+            raise AlignmentUnavailableError(
+                "Alignment Engine is not installed on this device")
         state = self.store.get(book_id)
         if state["status"] not in {"structure_confirmed", "blocked", "failed"}:
             raise ValueError("confirm the structure before running alignment")
@@ -901,10 +977,12 @@ class LocalLibrary:
         pairing.require_publishable(checked)
         pairing.write_profile(paths["profile"], checked)
         chosen_model = model or self.ollama_model
-        if not re.fullmatch(r"[A-Za-z0-9._:/-]{1,100}", chosen_model):
+        if self.enable_refinement and not re.fullmatch(
+                r"[A-Za-z0-9._:/-]{1,100}", chosen_model):
             raise ValueError("invalid Ollama model name")
         self.store.update(book_id, status="queued", error=None,
-                          alignment={"model": chosen_model, "refine": True},
+                          alignment={"model": chosen_model if self.enable_refinement else None,
+                                     "refine": self.enable_refinement},
                           progress={"percent": 0, "stage": "Waiting for alignment worker"},
                           log=[])
         self._start_thread(book_id, self._alignment_job)
@@ -915,27 +993,15 @@ class LocalLibrary:
             state = self.store.update(book_id, status="aligning",
                                       progress={"percent": 1, "stage": "Starting alignment"})
             paths = self._paths(state)
-            command = [
-                sys.executable, "-u", os.path.join(PIPELINE_DIR, "run.py"),
-                "--en", state["paths"]["source"],
-                "--zh", state["paths"]["translation"],
-                "--book-id", book_id,
-                "--display-title", state["title"],
-                "--work-dir", paths["work_root"],
-                "--data-dir", self.data_dir,
-                "--refine", "--llm-model", state["alignment"]["model"],
-            ]
-            if self.calibre:
-                command += ["--calibre", self.calibre]
-            if self.device:
-                command += ["--device", self.device]
+            command = self._alignment_process_command(state, paths)
             env = os.environ.copy()
             env["PYTHONUTF8"] = "1"
             env["PYTHONUNBUFFERED"] = "1"
             creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
             try:
                 proc = subprocess.Popen(
-                    command, cwd=PROJECT, env=env, text=True, encoding="utf-8",
+                    command, cwd=None if FROZEN else PROJECT, env=env,
+                    text=True, encoding="utf-8",
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     creationflags=creationflags)
                 with self._processes_lock:
@@ -973,6 +1039,23 @@ class LocalLibrary:
             finally:
                 with self._processes_lock:
                     self._processes.pop(book_id, None)
+
+    def _alignment_process_command(self, state, paths):
+        command = self.alignment_command + [
+            "--en", state["paths"]["source"],
+            "--zh", state["paths"]["translation"],
+            "--book-id", state["id"],
+            "--display-title", state["title"],
+            "--work-dir", paths["work_root"],
+            "--data-dir", self.data_dir,
+        ]
+        if state["alignment"].get("refine"):
+            command += ["--refine", "--llm-model", state["alignment"]["model"]]
+        if self.calibre:
+            command += ["--calibre", self.calibre]
+        if self.device:
+            command += ["--device", self.device]
+        return command
 
     def shutdown(self):
         with self._processes_lock:
@@ -1028,7 +1111,7 @@ def make_handler(library):
             routes = {"/": "app.html", "/app.html": "app.html",
                       "/reader": "reader.html", "/reader.html": "reader.html"}
             if path in routes:
-                file_path = os.path.join(PROJECT, routes[path])
+                file_path = os.path.join(RESOURCE_ROOT, routes[path])
             elif path.startswith("/data/"):
                 relative = os.path.normpath(unquote(path[len("/data/"):])).replace("\\", "/")
                 if relative.startswith("../") or relative == "..":
@@ -1075,7 +1158,11 @@ def make_handler(library):
                     self._json(200, {"languages": LANGUAGES,
                                      "supported_pair": list(SUPPORTED_PAIR),
                                      "default_model": library.ollama_model,
-                                     "read_only": library.read_only})
+                                     "read_only": library.read_only,
+                                     "alignment": {
+                                         "available": bool(library.alignment_command),
+                                         "refinement": library.enable_refinement,
+                                     }})
                 elif path == "/api/books":
                     self._json(200, {"books": library.list_books(),
                                      "read_only": library.read_only})
@@ -1147,6 +1234,8 @@ def make_handler(library):
                 self._json(423, {"error": str(exc)})
             except LibraryLockError as exc:
                 self._json(409, {"error": str(exc)})
+            except AlignmentUnavailableError as exc:
+                self._json(503, {"error": str(exc)})
             except (ValueError, TypeError, json.JSONDecodeError) as exc:
                 self._json(400, {"error": str(exc)})
             except Exception as exc:
@@ -1176,6 +1265,7 @@ def make_handler(library):
 
 def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Local Parallel Editions application")
+    ap.add_argument("--version", action="version", version="%(prog)s " + APP_VERSION)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--library-root",
@@ -1185,6 +1275,10 @@ def parse_args(argv=None):
     ap.add_argument("--calibre", help="path to ebook-convert")
     ap.add_argument("--device", choices=["cuda", "mps", "cpu"])
     ap.add_argument("--ollama-model", default="qwen3.5:9b")
+    ap.add_argument("--alignment-engine",
+                    help="optional Alignment Engine executable; omitted in Core-only installs")
+    ap.add_argument("--enable-refinement", action="store_true",
+                    help="enable optional Ollama refinement after Bertalign")
     ap.add_argument("--read-only", action="store_true",
                     help="serve a synced library without permitting imports or alignment changes")
     ap.add_argument("--force-library-lock", action="store_true",
@@ -1200,9 +1294,18 @@ def parse_args(argv=None):
         args.job_root = os.path.join(args.library_root, "jobs")
         args.data_dir = os.path.join(args.library_root, "data")
     else:
-        args.job_root = os.path.abspath(args.job_root or
-                                        os.path.join(PROJECT, "work", "app-library"))
-        args.data_dir = os.path.abspath(args.data_dir or os.path.join(PROJECT, "data"))
+        if FROZEN:
+            default_root = user_data_root()
+            default_jobs = os.path.join(default_root, "jobs")
+            default_data = os.path.join(default_root, "data")
+        else:
+            default_jobs = os.path.join(PROJECT, "work", "app-library")
+            default_data = os.path.join(PROJECT, "data")
+        args.job_root = os.path.abspath(args.job_root or default_jobs)
+        args.data_dir = os.path.abspath(args.data_dir or default_data)
+        if FROZEN:
+            seed_packaged_reader_data(args.data_dir)
+    args.alignment_command = alignment_engine_command(args.alignment_engine)
     return args
 
 
@@ -1215,8 +1318,11 @@ def main():
         if args.library_root and not args.read_only:
             writer_lock = LibraryWriterLock(args.library_root).acquire(
                 force=args.force_library_lock)
-        library = LocalLibrary(args.job_root, args.data_dir, args.calibre,
-                               args.device, args.ollama_model, args.read_only, writer_lock)
+        library = LocalLibrary(
+            args.job_root, args.data_dir, args.calibre, args.device,
+            args.ollama_model, args.read_only, writer_lock,
+            alignment_command=args.alignment_command,
+            enable_refinement=args.enable_refinement)
         server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
         url = "http://%s:%d/" % server.server_address
         mode = "read-only" if args.read_only else "writable"

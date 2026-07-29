@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import secrets
+import sys
 import threading
 import webbrowser
 from datetime import datetime, timezone
@@ -14,7 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pairing
 
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+HERE = (os.path.join(getattr(sys, "_MEIPASS"), "engine")
+        if bool(getattr(sys, "frozen", False)) else os.path.dirname(os.path.abspath(__file__)))
 HTML_PATH = os.path.join(HERE, "structure-review.html")
 
 
