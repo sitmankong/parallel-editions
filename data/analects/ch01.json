@@ -1,0 +1,963 @@
+{
+  "meta": {
+    "book": "analects",
+    "chapter": "ch01",
+    "title": "Book I · 學而第一",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.45,
+      "max_gap_rate": 0.07
+    },
+    "rights": "Public domain in the USA; punctuation and whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/4094"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "loose",
+      "score": 0.0,
+      "en": "",
+      "zh": "學而第一",
+      "locators": {
+        "en": [],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "gold",
+      "score": 0.688,
+      "en": "The Master said, ‘Is it not pleasant to learn with a constant perseverance and application? Is it not delightful to have friends coming from distant quarters? Is he not a man of complete virtue, who feels no discomposure though men may take no note of him?’",
+      "zh": "\n\n子曰：「學而時習之，不亦說乎？有朋自遠方來，不亦樂乎？人不知而不慍，不亦君子乎？」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 257
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 15
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 15,
+            "end": 27
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 27,
+            "end": 41
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "loose",
+      "score": 0.504,
+      "en": "\n\nThe philosopher Yu said, ‘They are few who, being filial and fraternal, are fond of offending against their superiors.",
+      "zh": "\n\n有子曰：「其為人也孝弟，而好犯上者鮮矣；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 118
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 20
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "loose",
+      "score": 0.382,
+      "en": " There have been none, who, not liking to offend against their superiors, have been fond of stirring up confusion.",
+      "zh": "不好犯上，而好作亂者，未之有也。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 119,
+            "end": 232
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 20,
+            "end": 36
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4",
+      "conf": "loose",
+      "score": 0.188,
+      "en": " The superior man bends his attention to what is radical. That being established, all practical courses naturally grow up.",
+      "zh": "君子務本，本立而道生。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 233,
+            "end": 289
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 290,
+            "end": 354
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 36,
+            "end": 47
+          }
+        ]
+      }
+    },
+    {
+      "id": "a5",
+      "conf": "loose",
+      "score": 0.501,
+      "en": " Filial piety and fraternal submission!—are they not the root of all benevolent actions?’",
+      "zh": "孝弟也者，其為仁之本與！」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 355,
+            "end": 443
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 47,
+            "end": 60
+          }
+        ]
+      }
+    },
+    {
+      "id": "a6",
+      "conf": "loose",
+      "score": 0.38,
+      "en": "\n\nThe Master said, ‘Fine words and an insinuating appearance are seldom associated with true virtue.’",
+      "zh": "\n\n子曰：「巧言令色，鮮矣仁。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 99
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "a7",
+      "conf": "gold",
+      "score": 0.703,
+      "en": "\n\nThe philosopher Tsang said, ‘I daily examine myself on three points: whether, in transacting business for others, I may have been not faithful; whether, in intercourse with friends, I may have been not sincere; whether I may have not mastered and practised the instructions of my teacher.’",
+      "zh": "\n\n曾子曰：「吾日三省吾身：為人謀，而不忠乎？與朋友交，而不信乎？傳不習乎？」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 289
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 21
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 21,
+            "end": 31
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 31,
+            "end": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "a8",
+      "conf": "gold",
+      "score": 0.596,
+      "en": "\n\nThe Master said, ‘To rule a country of a thousand chariots, there must be reverent attention to business, and sincerity; economy in expenditure, and love for men; and the employment of the people at the proper seasons.’",
+      "zh": "\n\n子曰：「道千乘之國，敬事而信，節用而愛人，使民以時。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 219
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "a9",
+      "conf": "gold",
+      "score": 0.648,
+      "en": "\n\nThe Master said, ‘A youth, when at home, should be filial, and, abroad, respectful to his elders. He should be earnest and truthful. He should overflow in love to all, and cultivate the friendship of the good.",
+      "zh": "\n\n子曰：「弟子，入則孝，出則弟，謹而信，凡愛眾，而親仁。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 0,
+            "end": 97
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 98,
+            "end": 132
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 133,
+            "end": 209
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 0,
+            "end": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "a10",
+      "conf": "loose",
+      "score": 0.387,
+      "en": " When he has time and opportunity, after the performance of these things, he should employ them in polite studies.’",
+      "zh": "行有餘力，則以學文。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 210,
+            "end": 324
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 27,
+            "end": 38
+          }
+        ]
+      }
+    },
+    {
+      "id": "a11",
+      "conf": "gold",
+      "score": 0.582,
+      "en": "\n\nTsze-hsia said, ‘If a man withdraws his mind from the love of beauty, and applies it as sincerely to the love of the virtuous; if, in serving his parents, he can exert his utmost strength; if, in serving his prince, he can devote his life; if, in his intercourse with his friends, his words are sincere—although men say that he has not learned, I will certainly say that he has.’",
+      "zh": "\n\n子夏曰：「賢賢易色；事父母，能竭其力；事君，能致其身；與朋友交，言而有信。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 0,
+            "end": 379
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 0,
+            "end": 10
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 10,
+            "end": 19
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 19,
+            "end": 27
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 27,
+            "end": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "a12",
+      "conf": "loose",
+      "score": 0.0,
+      "en": "",
+      "zh": "雖曰未學，吾必謂之學矣。」",
+      "locators": {
+        "en": [],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 37,
+            "end": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "a13",
+      "conf": "gold",
+      "score": 0.647,
+      "en": "\n\nThe Master said, ‘If the scholar be not grave, he will not call forth any veneration, and his learning will not be solid. Hold faithfulness and sincerity as first principles. Have no friends not equal to yourself. When you have faults, do not fear to abandon them.’",
+      "zh": "\n\n子曰：「君子不重，則不威；學則不固。主忠信。無友不如己者。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 0,
+            "end": 265
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 0,
+            "end": 13
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 13,
+            "end": 18
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 18,
+            "end": 22
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 22,
+            "end": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "a14",
+      "conf": "loose",
+      "score": 0.355,
+      "en": "\n\nThe philosopher Tsang said, ‘Let there be a careful attention to perform the funeral rites to parents, and let them be followed when long gone with the ceremonies of sacrifice; then the virtue of the people will resume its proper excellence.’",
+      "zh": "過則勿憚改。」\n\n曾子曰：「慎終追遠，民德歸厚矣。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 0,
+            "end": 242
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 29,
+            "end": 36
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 0,
+            "end": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "a15",
+      "conf": "loose",
+      "score": 0.532,
+      "en": "\n\nTsze-ch’in asked Tsze-kung, saying, ‘When our master comes to any country, he does not fail to learn all about its government.",
+      "zh": "\n\n子禽問於子貢曰：「夫子至於是邦也，必聞其政，求之與？",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 0,
+            "end": 126
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 0,
+            "end": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "a16",
+      "conf": "loose",
+      "score": 0.459,
+      "en": " Does he ask his information? or is it given to him?’",
+      "zh": "抑與之與？」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 127,
+            "end": 179
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 26,
+            "end": 32
+          }
+        ]
+      }
+    },
+    {
+      "id": "a17",
+      "conf": "gold",
+      "score": 0.629,
+      "en": " Tsze-kung said, ‘Our master is benign, upright, courteous, temperate, and complaisant, and thus he gets his information.",
+      "zh": "子貢曰：「夫子溫、良、恭、儉、讓以得之。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 180,
+            "end": 300
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 32,
+            "end": 52
+          }
+        ]
+      }
+    },
+    {
+      "id": "a18",
+      "conf": "gold",
+      "score": 0.584,
+      "en": " The master’s mode of asking information!—is it not different from that of other men?’",
+      "zh": "夫子之求之也，其諸異乎人之求之與！」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 301,
+            "end": 386
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 52,
+            "end": 70
+          }
+        ]
+      }
+    },
+    {
+      "id": "a19",
+      "conf": "gold",
+      "score": 0.77,
+      "en": "\n\nThe Master said, ‘While a man’s father is alive, look at the bent of his will; when his father is dead, look at his conduct. If for three years he does not alter from the way of his father, he may be called filial.’",
+      "zh": "\n\n子曰：「父在，觀其志；父沒，觀其行；三年無改於父之道，可謂孝矣。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 0,
+            "end": 215
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 0,
+            "end": 11
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 11,
+            "end": 18
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 18,
+            "end": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "a20",
+      "conf": "loose",
+      "score": 0.311,
+      "en": "\n\nThe philosopher Yu said, ‘In practising the rules of propriety, a natural ease is to be prized.",
+      "zh": "\n\n有子曰：「禮之用，和為貴。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 0,
+            "end": 95
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 0,
+            "end": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "a21",
+      "conf": "loose",
+      "score": 0.42,
+      "en": " In the ways prescribed by the ancient kings, this is the excellent quality, and in things small and great we follow them.",
+      "zh": "先王之道，斯為美；小大由之。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 96,
+            "end": 217
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 13,
+            "end": 22
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 22,
+            "end": 27
+          }
+        ]
+      }
+    },
+    {
+      "id": "a22",
+      "conf": "loose",
+      "score": 0.51,
+      "en": " Yet it is not to be observed in all cases. If one, knowing how such ease should be prized, manifests it, without regulating it by the rules of propriety, this likewise is not to be done.’",
+      "zh": "有所不行，知和而和，不以禮節之，亦不可行也。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 218,
+            "end": 260
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 261,
+            "end": 405
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 27,
+            "end": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "a23",
+      "conf": "loose",
+      "score": 0.413,
+      "en": "\n\nThe philosopher Yu said, ‘When agreements are made according to what is right, what is spoken can be made good.",
+      "zh": "\n\n有子曰：「信近於義，言可復也；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 0,
+            "end": 111
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 0,
+            "end": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "a24",
+      "conf": "loose",
+      "score": 0.466,
+      "en": " When respect is shown according to what is proper, one keeps far from shame and disgrace.",
+      "zh": "恭近於禮，遠恥辱也；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 112,
+            "end": 201
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 15,
+            "end": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "a25",
+      "conf": "loose",
+      "score": 0.274,
+      "en": " When the parties upon whom a man leans are proper persons to be intimate with, he can make them his guides and masters.’",
+      "zh": "因不失其親，亦可宗也。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 202,
+            "end": 322
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 25,
+            "end": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "a26",
+      "conf": "gold",
+      "score": 0.623,
+      "en": "\n\nThe Master said, ‘He who aims to be a man of complete virtue in his food does not seek to gratify his appetite, nor in his dwelling place does he seek the appliances of ease; he is earnest in what he is doing, and careful in his speech; he frequents the company of men of principle that he may be rectified—such a person may be said indeed to love to learn.’",
+      "zh": "\n\n子曰：「君子食無求飽，居無求安，敏於事而慎於言，就有道而正焉，可謂好學也已。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16,
+            "start": 0,
+            "end": 358
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16,
+            "start": 0,
+            "end": 39
+          }
+        ]
+      }
+    },
+    {
+      "id": "a27",
+      "conf": "gold",
+      "score": 0.682,
+      "en": "\n\nTsze-kung said, ‘What do you pronounce concerning the poor man who yet does not flatter, and the rich man who is not proud?’",
+      "zh": "\n\n子貢曰：「貧而無諂，富而無驕，何如？」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 0,
+            "end": 124
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 0,
+            "end": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "a28",
+      "conf": "gold",
+      "score": 0.556,
+      "en": " The Master replied, ‘They will do; but they are not equal to him, who, though poor, is yet cheerful, and to him, who, though rich, loves the rules of propriety.’",
+      "zh": "子曰：「可也；未若貧而樂，富而好禮者也。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 125,
+            "end": 286
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 19,
+            "end": 26
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 26,
+            "end": 40
+          }
+        ]
+      }
+    },
+    {
+      "id": "a29",
+      "conf": "gold",
+      "score": 0.62,
+      "en": " Tsze-kung replied, ‘It is said in the Book of Poetry, “As you cut and then file, as you carve and then polish.”—The meaning is the same, I apprehend, as that which you have just expressed.’",
+      "zh": "子貢曰：「詩云：『如切如磋，如琢如磨。』其斯之謂與？」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 287,
+            "end": 476
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 40,
+            "end": 60
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 60,
+            "end": 67
+          }
+        ]
+      }
+    },
+    {
+      "id": "a30",
+      "conf": "loose",
+      "score": 0.471,
+      "en": " The Master said, ‘With one like Ts’ze, I can begin to talk about the odes.",
+      "zh": "子曰：「賜也，始可與言詩已矣；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 477,
+            "end": 551
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 67,
+            "end": 82
+          }
+        ]
+      }
+    },
+    {
+      "id": "a31",
+      "conf": "loose",
+      "score": 0.296,
+      "en": " I told him one point, and he knew its proper sequence.’",
+      "zh": "告諸往而知來者。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 552,
+            "end": 607
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 82,
+            "end": 91
+          }
+        ]
+      }
+    },
+    {
+      "id": "a32",
+      "conf": "gold",
+      "score": 0.644,
+      "en": "\n\nThe Master said, ‘I will not be afflicted at men’s not knowing me; I will be afflicted that I do not know men.’",
+      "zh": "\n\n子曰：「不患人之不己知，患不知人也。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 18,
+            "start": 0,
+            "end": 111
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 18,
+            "start": 0,
+            "end": 19
+          }
+        ]
+      }
+    }
+  ]
+}

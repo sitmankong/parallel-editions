@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch02",
+    "title": "Chapter 2 · 第2章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0002"
+      ],
+      "zh": [
+        "zh-s0002"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "gold",
+      "score": 0.579,
+      "en": "All in the world know the beauty of the beautiful, and in doing this they have (the idea of) what ugliness is; they all know the skill of the skilful, and in doing this they have (the idea of) what the want of skill is.",
+      "zh": "天下皆知美之為美，斯惡矣；皆知善之為善，斯不善矣。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 219
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 13
+          },
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 13,
+            "end": 25
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "gold",
+      "score": 0.572,
+      "en": "\n\nSo it is that existence and non-existence give birth the one to (the idea of) the other; that difficulty and ease produce the one (the idea of) the other; that length and shortness fashion out the one the figure of the other; that (the ideas of) height and lowness arise from the contrast of the one with the other; that the musical notes and tones become harmonious through the relation of one with another; and that being before and behind give the idea of one following another.",
+      "zh": "故有無相生，難易相成，長短相形，高下相傾，音聲相和，前後相隨。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 481
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 25,
+            "end": 56
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "loose",
+      "score": 0.469,
+      "en": "\n\nTherefore the sage manages affairs without doing anything, and conveys his instructions without the use of speech.",
+      "zh": "是以聖人處「無為」之事，行「不言」之教。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 114
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 56,
+            "end": 76
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "loose",
+      "score": 0.539,
+      "en": "\n\nAll things spring up, and there is not one which declines to show itself; they grow, and there is no claim made for their ownership; they go through their processes, and there is no expectation (of a reward for the results). The work is accomplished, and there is no resting in it (as an achievement).\n\nThe work is done, but how no one can see;’Tis this that makes the power not cease to be.",
+      "zh": "萬物作焉而不辭，生而不有，為而不恃，功成而弗居。夫唯弗居，是以不去。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 224
+          },
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6,
+            "start": 225,
+            "end": 301
+          },
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 88
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 76,
+            "end": 100
+          },
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 100,
+            "end": 110
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,1589 @@
+{
+  "meta": {
+    "book": "mdn-how-web-works",
+    "chapter": "how-the-web-works",
+    "title": "How the web works · 万维网是如何工作的",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.6,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Adapted from MDN Web Docs content by MDN contributors, licensed CC BY-SA 2.5 or later; Markdown and links removed for this demo",
+    "sources": [
+      "https://github.com/mdn/content/blob/530c1f54e63834411aa38789b1ac82e3831c4dfa/files/en-us/learn/getting_started_with_the_web/how_the_web_works/index.md",
+      "https://github.com/mdn/translated-content/blob/main/files/zh-cn/learn_web_development/getting_started/web_standards/how_the_web_works/index.md"
+    ],
+    "source_commit": "530c1f54e63834411aa38789b1ac82e3831c4dfa"
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "gold",
+      "score": 0.833,
+      "en": "How the web works",
+      "zh": "万维网是如何工作的",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 17
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "gold",
+      "score": 0.868,
+      "en": "\n\nHow the web works provides a simplified view of what happens when you view a webpage in a web browser on your computer or phone.",
+      "zh": "\n\n万维网是如何工作的简单描述了你在计算机或手机上通过 Web 浏览器访问网页时发生了什么。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 128
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "gold",
+      "score": 0.883,
+      "en": "\n\nThis theory is not essential to writing web code in the short term, but before long you’ll really start to benefit from understanding what’s happening in the background.",
+      "zh": "\n\n这个理论在短期内对你编写 Web 代码不会有实质性的帮助，但是不久之后你就会真正从理解了后台究竟发生了什么中受益。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 169
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 57
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "gold",
+      "score": 0.888,
+      "en": "\n\nClients and servers",
+      "zh": "\n\n客户端和服务器",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 19
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4",
+      "conf": "gold",
+      "score": 0.93,
+      "en": "\n\nComputers connected to the internet are called clients and servers.",
+      "zh": "\n\n连接到互联网的计算机被称作客户端和服务器。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 67
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "a5",
+      "conf": "gold",
+      "score": 0.848,
+      "en": " A simplified diagram of how they interact might look like this:",
+      "zh": "下面是一个简单描述它们如何交互的图表：",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 68,
+            "end": 131
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 21,
+            "end": 40
+          }
+        ]
+      }
+    },
+    {
+      "id": "a6",
+      "conf": "gold",
+      "score": 0.943,
+      "en": "\n\nClients are the typical web user’s internet-connected devices (for example, your computer connected to your Wi-Fi, or your phone connected to your mobile network) and web-accessing software available on those devices (usually a web browser like Firefox or Chrome).",
+      "zh": "\n\n客户端是典型的 Web 用户入网设备（比如，你连接了 Wi-Fi 的电脑，或接入移动网络的手机）和设备上能访问 Web 的软件（通常是一个 Web 浏览器，如 Firefox 或者 Chrome）。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 264
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 99
+          }
+        ]
+      }
+    },
+    {
+      "id": "a7",
+      "conf": "gold",
+      "score": 0.906,
+      "en": "\n\nServers are computers that store webpages, sites, or apps.",
+      "zh": "\n\n服务器是存储网页、站点或应用程序的计算机。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 0,
+            "end": 58
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 0,
+            "end": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "a8",
+      "conf": "gold",
+      "score": 0.922,
+      "en": " When a client device wants to access a webpage, a copy of the webpage is downloaded from the server onto the client machine to be displayed in the user’s web browser.",
+      "zh": "当一个客户端设备想要获取一个网页时，一份网页副本将从服务器上下载到客户端机器上，在用户的 Web 浏览器上显示。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 59,
+            "end": 225
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8,
+            "start": 21,
+            "end": 77
+          }
+        ]
+      }
+    },
+    {
+      "id": "a9",
+      "conf": "gold",
+      "score": 0.571,
+      "en": "\n\nThe other parts of the toolbox",
+      "zh": "\n\n其他部分",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9,
+            "start": 0,
+            "end": 4
+          }
+        ]
+      }
+    },
+    {
+      "id": "a10",
+      "conf": "gold",
+      "score": 0.726,
+      "en": "\n\nThe client and server we’ve described above don’t tell the whole story.",
+      "zh": "\n\n上文所述的客户端和服务器并不能完成全部工作。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 0,
+            "end": 71
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 0,
+            "end": 22
+          }
+        ]
+      }
+    },
+    {
+      "id": "a11",
+      "conf": "gold",
+      "score": 0.885,
+      "en": " There are many other parts involved, and we’ll describe them below.",
+      "zh": "还涉及许多其他的部分，我们将在下面讲述。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 72,
+            "end": 139
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10,
+            "start": 22,
+            "end": 42
+          }
+        ]
+      }
+    },
+    {
+      "id": "a12",
+      "conf": "gold",
+      "score": 0.854,
+      "en": "\n\nFor now, let’s imagine that the web is a road.",
+      "zh": "\n\n现在，让我们假设 Web 就是一条路。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 0,
+            "end": 46
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 0,
+            "end": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "a13",
+      "conf": "gold",
+      "score": 0.822,
+      "en": " On one end of the road is the client, which is like your house.",
+      "zh": "路的一端是客户端，就像你的家。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 47,
+            "end": 110
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 19,
+            "end": 34
+          }
+        ]
+      }
+    },
+    {
+      "id": "a14",
+      "conf": "gold",
+      "score": 0.793,
+      "en": " On the other end of the road is the server, which is a shop you want to buy something from.",
+      "zh": "另一端则是服务器，就像你想去买东西的商店。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 111,
+            "end": 202
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11,
+            "start": 34,
+            "end": 55
+          }
+        ]
+      }
+    },
+    {
+      "id": "a15",
+      "conf": "gold",
+      "score": 0.768,
+      "en": "\n\nIn addition to the client and the server, we also need to say hello to:",
+      "zh": "\n\n除了客户端和服务器，我们还需要了解：",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 0,
+            "end": 71
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12,
+            "start": 0,
+            "end": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "a16",
+      "conf": "gold",
+      "score": 0.863,
+      "en": "\n\nYour internet connection: Allows you to send and receive data on the web.",
+      "zh": "\n\n网络连接：允许你在 Web 上发送和接受数据。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 0,
+            "end": 73
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 0,
+            "end": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "a17",
+      "conf": "gold",
+      "score": 0.775,
+      "en": " It’s basically like the street between your house and the shop.",
+      "zh": "基本上和你家到商店的街道差不多。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 74,
+            "end": 137
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13,
+            "start": 23,
+            "end": 39
+          }
+        ]
+      }
+    },
+    {
+      "id": "a18",
+      "conf": "gold",
+      "score": 0.942,
+      "en": "\n\nTCP/IP: Transmission Control Protocol and Internet Protocol are communication protocols that define how data should travel across the internet.",
+      "zh": "\n\nTCP/IP：传输控制协议和互联网协议是定义数据如何在互联网上传输的通信协议。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 0,
+            "end": 143
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 0,
+            "end": 39
+          }
+        ]
+      }
+    },
+    {
+      "id": "a19",
+      "conf": "gold",
+      "score": 0.802,
+      "en": " This is like the transport mechanisms that let you place an order, go to the shop, and buy your goods. In our example, this is like a car or a bike (or however else you might get around).",
+      "zh": "这就像你去商店购物所使用的交通方式，比如汽车或自行车（或是你能想到的其他可能）。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 144,
+            "end": 246
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 247,
+            "end": 331
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14,
+            "start": 39,
+            "end": 79
+          }
+        ]
+      }
+    },
+    {
+      "id": "a20",
+      "conf": "gold",
+      "score": 0.94,
+      "en": "\n\nDNS: Domain Name System is like an address book for websites.",
+      "zh": "\n\nDNS：域名系统像是一本网站地址簿。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 0,
+            "end": 61
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 0,
+            "end": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "a21",
+      "conf": "gold",
+      "score": 0.86,
+      "en": " When you type a web address in your browser, the browser looks at the DNS to find the website’s IP address before it can retrieve the website.",
+      "zh": "当你在浏览器内输入一个网址时，浏览器通过 DNS 找到网站的 IP 地址，然后获取网站。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 62,
+            "end": 204
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 18,
+            "end": 62
+          }
+        ]
+      }
+    },
+    {
+      "id": "a22",
+      "conf": "gold",
+      "score": 0.907,
+      "en": " The browser needs to find out which server the website lives on, so it can send HTTP messages to the right place.",
+      "zh": "浏览器需要找到网站所在的服务器，这样才能发送 HTTP 消息到正确的地方。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 205,
+            "end": 318
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 62,
+            "end": 99
+          }
+        ]
+      }
+    },
+    {
+      "id": "a23",
+      "conf": "gold",
+      "score": 0.715,
+      "en": " This is like looking up the address of the shop so you can access it.",
+      "zh": "就像你要知道商店的地址才能到达那。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 319,
+            "end": 388
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15,
+            "start": 99,
+            "end": 116
+          }
+        ]
+      }
+    },
+    {
+      "id": "a24",
+      "conf": "gold",
+      "score": 0.864,
+      "en": "\n\nHTTP: Hypertext Transfer Protocol is an application protocol that defines a language for clients and servers to speak to each other.",
+      "zh": "\n\nHTTP：超文本传输协议是一个定义客户端和服务器之间如何交流的应用层协议。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16,
+            "start": 0,
+            "end": 132
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16,
+            "start": 0,
+            "end": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "a25",
+      "conf": "loose",
+      "score": 0.535,
+      "en": " This is like the language you use to order your goods.",
+      "zh": "就像你下订单时所说的话一样。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16,
+            "start": 133,
+            "end": 187
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16,
+            "start": 37,
+            "end": 51
+          }
+        ]
+      }
+    },
+    {
+      "id": "a26",
+      "conf": "gold",
+      "score": 0.831,
+      "en": "\n\nComponent files: A website is made up of many different files, which are like the different parts of the goods you buy from the shop.",
+      "zh": "\n\n组成文件：一个网站由许多文件组成，就像商店里不同的商品一样。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 0,
+            "end": 133
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 0,
+            "end": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "a27",
+      "conf": "gold",
+      "score": 0.939,
+      "en": " These files come in two main types:",
+      "zh": "这些文件有两种主要的类型：",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 134,
+            "end": 169
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17,
+            "start": 30,
+            "end": 43
+          }
+        ]
+      }
+    },
+    {
+      "id": "a28",
+      "conf": "gold",
+      "score": 0.901,
+      "en": "\n\nCode files: Websites are built primarily from HTML, CSS, and JavaScript, though you’ll meet other technologies a bit later.",
+      "zh": "\n\n代码文件：网页大体由 HTML、CSS、JavaScript 组成，不过你会在后面看到其他的技术。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 18,
+            "start": 0,
+            "end": 123
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 18,
+            "start": 0,
+            "end": 49
+          }
+        ]
+      }
+    },
+    {
+      "id": "a29",
+      "conf": "gold",
+      "score": 0.878,
+      "en": "\n\nAssets: This is a collective name for all the other stuff that makes up a website, such as images, music, video, Word documents, and PDFs.",
+      "zh": "\n\n资源：这是其他组成网页的东西的集合，比如图像、音频、视频、Word 文档、PDF 文件。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 19,
+            "start": 0,
+            "end": 138
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 19,
+            "start": 0,
+            "end": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "a30",
+      "conf": "gold",
+      "score": 0.747,
+      "en": "\n\nSo what happens, exactly?",
+      "zh": "\n\n到底发生了什么？",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 20,
+            "start": 0,
+            "end": 25
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 20,
+            "start": 0,
+            "end": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "a31",
+      "conf": "gold",
+      "score": 0.896,
+      "en": "\n\nWhen you type a web address into your browser (for our analogy that’s like walking to the shop):",
+      "zh": "\n\n当你在浏览器里输入一个网址时（在我们的例子里就是走向商店的路上时）：",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 21,
+            "start": 0,
+            "end": 96
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 21,
+            "start": 0,
+            "end": 34
+          }
+        ]
+      }
+    },
+    {
+      "id": "a32",
+      "conf": "gold",
+      "score": 0.842,
+      "en": "\n\n1. The browser goes to the DNS server, and finds the real address of the server that the website lives on (you find the address of the shop).",
+      "zh": "\n\n1. 浏览器在域名系统服务器上找出存放网页的服务器的实际地址（找出商店的位置）。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 22,
+            "start": 0,
+            "end": 141
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 22,
+            "start": 0,
+            "end": 40
+          }
+        ]
+      }
+    },
+    {
+      "id": "a33",
+      "conf": "gold",
+      "score": 0.922,
+      "en": "\n\n2. The browser sends an HTTP request message to the server, asking it to send a copy of the website to the client (you go to the shop and order your goods).",
+      "zh": "\n\n2. 浏览器发送 HTTP 请求信息到服务器，请求服务器发送一份网站的副本到客户端（你走到商店并下订单）。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 23,
+            "start": 0,
+            "end": 156
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 23,
+            "start": 0,
+            "end": 53
+          }
+        ]
+      }
+    },
+    {
+      "id": "a34",
+      "conf": "gold",
+      "score": 0.928,
+      "en": " This message, and all other data sent between the client and the server, is sent across your internet connection using TCP/IP.",
+      "zh": "这条消息，包括其他所有在客户端和服务器之间传递的数据都是通过互联网使用 TCP/IP 协议传输的。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 23,
+            "start": 157,
+            "end": 283
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 23,
+            "start": 53,
+            "end": 102
+          }
+        ]
+      }
+    },
+    {
+      "id": "a35",
+      "conf": "gold",
+      "score": 0.934,
+      "en": "\n\n3. If the server approves the client’s request, the server sends the client a “200 OK” message, which means “Of course you can look at that website! Here it is”, and then starts sending the website’s files to the browser as a series of small chunks called data packets (the shop gives you your goods, and you bring them back to your house).",
+      "zh": "\n\n3. 假设服务器同意客户端的请求，服务器会返回一个“200 OK”信息，意味着“你可以查看这个网页，给你～”，然后开始将网页的文件以数据包的形式传输到浏览器（商店给你商品，你将商品带回家）。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 24,
+            "start": 0,
+            "end": 2
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 24,
+            "start": 3,
+            "end": 148
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 24,
+            "start": 149,
+            "end": 340
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 24,
+            "start": 0,
+            "end": 95
+          }
+        ]
+      }
+    },
+    {
+      "id": "a36",
+      "conf": "gold",
+      "score": 0.839,
+      "en": "\n\n4. The browser assembles the small chunks into a complete web page and displays it to you (the goods arrive at your door—new shiny stuff, awesome!).",
+      "zh": "\n\n4. 浏览器将数据包聚集成完整的网页然后将网页呈现给你（商品到了你的门口——新东西，好棒！）",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 25,
+            "start": 0,
+            "end": 148
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 25,
+            "start": 0,
+            "end": 46
+          }
+        ]
+      }
+    },
+    {
+      "id": "a37",
+      "conf": "gold",
+      "score": 0.752,
+      "en": "\n\nOrder in which component files are parsed",
+      "zh": "。\n\n解析组成文件的顺序",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 26,
+            "start": 0,
+            "end": 41
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 25,
+            "start": 46,
+            "end": 47
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 26,
+            "start": 0,
+            "end": 9
+          }
+        ]
+      }
+    },
+    {
+      "id": "a38",
+      "conf": "gold",
+      "score": 0.925,
+      "en": "\n\nWhen browsers send requests to servers for HTML files, those HTML files often contain link elements referencing external CSS stylesheets and script elements referencing external JavaScript scripts.",
+      "zh": "\n\n当浏览器向服务器发送请求获取 HTML 文件时，HTML 文件通常包含 link 和 script 元素，这些元素分别指向了外部的 CSS 样式表文件和 JavaScript 脚本文件。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 27,
+            "start": 0,
+            "end": 197
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 27,
+            "start": 0,
+            "end": 93
+          }
+        ]
+      }
+    },
+    {
+      "id": "a39",
+      "conf": "gold",
+      "score": 0.856,
+      "en": " It’s important to know the order in which those files are parsed by the browser as the browser loads the page:",
+      "zh": "了解页面加载时浏览器解析这些文件的顺序是很重要的：",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 27,
+            "start": 198,
+            "end": 308
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 27,
+            "start": 93,
+            "end": 118
+          }
+        ]
+      }
+    },
+    {
+      "id": "a40",
+      "conf": "gold",
+      "score": 0.921,
+      "en": "\n\nThe browser parses the HTML file first, and that leads to the browser recognizing any link-element references to external CSS stylesheets and any script-element references to scripts.",
+      "zh": "\n\n浏览器首先解析 HTML 文件，并从中识别出所有的指向外部 CSS 样式表的 link 和指向脚本的 script 元素引用。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 28,
+            "start": 0,
+            "end": 183
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 28,
+            "start": 0,
+            "end": 63
+          }
+        ]
+      }
+    },
+    {
+      "id": "a41",
+      "conf": "gold",
+      "score": 0.898,
+      "en": "\n\nAs the browser parses the HTML, it sends requests back to the server for any CSS files it has found from link elements, and any JavaScript files it has found from script elements, and from those, then parses the CSS and JavaScript.",
+      "zh": "\n\n继续解析 HTML 文件的同时，浏览器继续向服务器发送请求以获取 link 元素中找到的 CSS 文件以及 script 元素中找到的 JavaScript 文件，然后解析 CSS 和 JavaScript。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 29,
+            "start": 0,
+            "end": 231
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 29,
+            "start": 0,
+            "end": 104
+          }
+        ]
+      }
+    },
+    {
+      "id": "a42",
+      "conf": "gold",
+      "score": 0.898,
+      "en": "\n\nThe browser generates an in-memory DOM tree from the parsed HTML, generates an in-memory CSSOM structure from the parsed CSS, and compiles and executes the parsed JavaScript.",
+      "zh": "\n\n接着浏览器会给解析后的 HTML 文件生成一个 DOM 树（在内存中），会给解析后的 CSS 文件生成一个 CSSOM 树（在内存中），并且会编译和执行解析后的 JavaScript 脚本文件。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 30,
+            "start": 0,
+            "end": 174
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 30,
+            "start": 0,
+            "end": 97
+          }
+        ]
+      }
+    },
+    {
+      "id": "a43",
+      "conf": "gold",
+      "score": 0.889,
+      "en": "\n\nAs the browser builds the DOM tree and applies the styles from the CSSOM tree and executes the JavaScript, a visual representation of the page is painted to the screen, and the user sees the page content and can begin to interact with it.",
+      "zh": "\n\n伴随着构建 DOM 树、应用 CSSOM 树的样式，以及执行 JavaScript 脚本文件，浏览器会在屏幕上绘制出网页的界面；用户看到网页界面也就可以跟网页进行交互了。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 31,
+            "start": 0,
+            "end": 238
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 31,
+            "start": 0,
+            "end": 64
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 31,
+            "start": 64,
+            "end": 85
+          }
+        ]
+      }
+    },
+    {
+      "id": "a44",
+      "conf": "gold",
+      "score": 0.838,
+      "en": "\n\nDNS explained",
+      "zh": "\n\nDNS 解析",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 32,
+            "start": 0,
+            "end": 13
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 32,
+            "start": 0,
+            "end": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "a45",
+      "conf": "gold",
+      "score": 0.68,
+      "en": "\n\nReal web addresses aren’t the nice, memorable strings you type into your address bar to find your favorite websites.",
+      "zh": "\n\n真正的网址看上去并不像你输入到地址栏中的那样美好且容易记忆。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 33,
+            "start": 0,
+            "end": 116
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 33,
+            "start": 0,
+            "end": 30
+          }
+        ]
+      }
+    },
+    {
+      "id": "a46",
+      "conf": "gold",
+      "score": 0.853,
+      "en": " They are special numbers that look like this: 192.0.2.172.",
+      "zh": "它们是特殊的数字，像 192.0.2.172。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 33,
+            "start": 117,
+            "end": 175
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 33,
+            "start": 30,
+            "end": 53
+          }
+        ]
+      }
+    },
+    {
+      "id": "a47",
+      "conf": "gold",
+      "score": 0.9,
+      "en": "\n\nThis is called an IP address, and it represents a unique location on the web.",
+      "zh": "\n\n这叫做 IP 地址，它代表的是 Web 上独一无二的位置。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 0,
+            "end": 77
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 0,
+            "end": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "a48",
+      "conf": "gold",
+      "score": 0.936,
+      "en": " However, it’s not very easy to remember, is it?",
+      "zh": "然而，它并不容易记忆，不是吗？",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 78,
+            "end": 125
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 29,
+            "end": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "a49",
+      "conf": "gold",
+      "score": 0.78,
+      "en": " That’s why the Domain Name System was invented.",
+      "zh": "那就是发明域名系统（DNS）的原因。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 126,
+            "end": 173
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 44,
+            "end": 62
+          }
+        ]
+      }
+    },
+    {
+      "id": "a50",
+      "conf": "gold",
+      "score": 0.952,
+      "en": " This system uses special servers that match up a web address you type into your browser (like “mozilla.org”) to the website’s real (IP) address.",
+      "zh": "这个系统使用特殊的服务器将你输入到浏览器（如“mozilla.org”）的网址匹配到网站真实的（IP）地址。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 174,
+            "end": 318
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34,
+            "start": 62,
+            "end": 116
+          }
+        ]
+      }
+    },
+    {
+      "id": "a51",
+      "conf": "gold",
+      "score": 0.902,
+      "en": "\n\nWebsites can be reached directly via their IP addresses.",
+      "zh": "\n\n网站可以通过 IP 地址直接访问。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 35,
+            "start": 0,
+            "end": 56
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 35,
+            "start": 0,
+            "end": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "a52",
+      "conf": "gold",
+      "score": 0.945,
+      "en": " You can use a DNS lookup tool to find the IP address of a website.",
+      "zh": "你可以使用 DNS 查询工具查找网站的 IP 地址。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 35,
+            "start": 57,
+            "end": 123
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 35,
+            "start": 17,
+            "end": 43
+          }
+        ]
+      }
+    },
+    {
+      "id": "a53",
+      "conf": "gold",
+      "score": 0.678,
+      "en": "\n\nPackets explained",
+      "zh": "\n\n数据包详解",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 36,
+            "start": 0,
+            "end": 17
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 36,
+            "start": 0,
+            "end": 5
+          }
+        ]
+      }
+    },
+    {
+      "id": "a54",
+      "conf": "gold",
+      "score": 0.865,
+      "en": "\n\nEarlier we used the term “packets” to describe the format in which the data is transferred between the client and server.",
+      "zh": "\n\n前面我们用术语“包”描述从服务器到客户端传输的数据的格式。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 0,
+            "end": 121
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 0,
+            "end": 29
+          }
+        ]
+      }
+    },
+    {
+      "id": "a55",
+      "conf": "gold",
+      "score": 0.751,
+      "en": " What do we mean here?",
+      "zh": "这是什么意思？",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 122,
+            "end": 143
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 29,
+            "end": 36
+          }
+        ]
+      }
+    },
+    {
+      "id": "a56",
+      "conf": "gold",
+      "score": 0.883,
+      "en": " Basically, when data is sent across the web, it is sent in thousands of small chunks.",
+      "zh": "基本上，在 Web 上传输数据时，是以成千上万的小分块的形式传输的。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 144,
+            "end": 229
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 36,
+            "end": 70
+          }
+        ]
+      }
+    },
+    {
+      "id": "a57",
+      "conf": "gold",
+      "score": 0.883,
+      "en": " There are multiple reasons why data is sent in small packets.",
+      "zh": "数据以小包的形式传输有多个理由。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 230,
+            "end": 291
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 70,
+            "end": 86
+          }
+        ]
+      }
+    },
+    {
+      "id": "a58",
+      "conf": "gold",
+      "score": 0.784,
+      "en": " They are sometimes dropped or corrupted, and it’s easier to replace small chunks when this happens.",
+      "zh": "数据有时候会被丢弃或者损坏，这种情况发生时，小分块更容易被替换。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 292,
+            "end": 391
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 86,
+            "end": 118
+          }
+        ]
+      }
+    },
+    {
+      "id": "a59",
+      "conf": "gold",
+      "score": 0.934,
+      "en": " Additionally, the packets can be routed along different paths, making the exchange faster and allowing many different users to download the same website at the same time.",
+      "zh": "此外，包可以沿着不同的路径进行路由，能使得交换更快并允许大量不同的用户同时下载同一个网站。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 392,
+            "end": 562
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 118,
+            "end": 163
+          }
+        ]
+      }
+    },
+    {
+      "id": "a60",
+      "conf": "gold",
+      "score": 0.889,
+      "en": " If each website was sent as a single big chunk, only one user could download it at a time, which obviously would make the web very inefficient and not much fun to use.",
+      "zh": "如果每个网站以单个大的分块形式传输，一次就只有一个用户下载，无疑会让 Web 非常没有效率并且失去很多乐趣。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 563,
+            "end": 730
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37,
+            "start": 163,
+            "end": 217
+          }
+        ]
+      }
+    }
+  ]
+}

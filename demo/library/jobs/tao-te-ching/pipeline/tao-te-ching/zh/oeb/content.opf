@@ -1,0 +1,35 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uuid_id">
+  <metadata xmlns:opf="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:calibre="http://calibre.kovidgoyal.net/2009/metadata">
+    <dc:language>zh</dc:language>
+    <dc:title>道德經·第一至第八章</dc:title>
+    <dc:creator opf:file-as="Unknown" opf:role="aut">老子</dc:creator>
+    <dc:contributor opf:role="bkp">calibre (9.8.0) [http://calibre-ebook.com]</dc:contributor>
+    <dc:identifier opf:scheme="PARALLEL-EDITIONS-DEMO">tao-te-ching:zh</dc:identifier>
+    <dc:identifier id="uuid_id" opf:scheme="uuid">92da48e0-ae66-4420-bfcc-0b633513622e</dc:identifier>
+    <meta name="calibre:timestamp" content="2026-07-29T12:09:19.622886+00:00"/>
+  </metadata>
+  <manifest>
+    <item id="chapter-001" href="EPUB/chapter-001.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-002" href="EPUB/chapter-002.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-003" href="EPUB/chapter-003.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-004" href="EPUB/chapter-004.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-005" href="EPUB/chapter-005.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-006" href="EPUB/chapter-006.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-007" href="EPUB/chapter-007.xhtml" media-type="application/xhtml+xml"/>
+    <item id="chapter-008" href="EPUB/chapter-008.xhtml" media-type="application/xhtml+xml"/>
+    <item id="page_css" href="page_styles.css" media-type="text/css"/>
+    <item id="css" href="stylesheet.css" media-type="text/css"/>
+    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+  </manifest>
+  <spine toc="ncx">
+    <itemref idref="chapter-001"/>
+    <itemref idref="chapter-002"/>
+    <itemref idref="chapter-003"/>
+    <itemref idref="chapter-004"/>
+    <itemref idref="chapter-005"/>
+    <itemref idref="chapter-006"/>
+    <itemref idref="chapter-007"/>
+    <itemref idref="chapter-008"/>
+  </spine>
+</package>

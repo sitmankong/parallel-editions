@@ -1,0 +1,100 @@
+{
+  "book_id": "aesop-1840",
+  "profile": "pipeline/aesop-1840/structure-profile.json",
+  "inputs": {
+    "en": "uploads/original.epub",
+    "zh": "uploads/translation.epub"
+  },
+  "quality": {
+    "structure": {
+      "publishable": true,
+      "coverage": {
+        "en": {
+          "expected": 2,
+          "paired": 2,
+          "complete": true
+        },
+        "zh": {
+          "expected": 2,
+          "paired": 2,
+          "complete": true
+        }
+      },
+      "unpaired": {
+        "en": [],
+        "zh": []
+      },
+      "ignored": {
+        "en": {
+          "excluded": [],
+          "no_counterpart": [],
+          "outside_body_range": []
+        },
+        "zh": {
+          "excluded": [],
+          "no_counterpart": [],
+          "outside_body_range": []
+        }
+      },
+      "median_length_ratio_zh_per_en": 0.142,
+      "blockers": [],
+      "warnings": []
+    },
+    "alignment": {
+      "publishable": true,
+      "chapters": 2,
+      "beads": 14,
+      "gaps": 0,
+      "gap_rate": 0.0,
+      "average_score": 0.6044,
+      "thresholds": {
+        "max_gap_rate": 0.1,
+        "min_average_score": 0.5
+      },
+      "blockers": []
+    }
+  },
+  "chapters": [
+    {
+      "id": "no-5-the-dog-and-the-shadow",
+      "title": "No. 5 · The Dog and the Shadow · 第五 · 犬影",
+      "sentences": {
+        "en": 7,
+        "zh": 7
+      },
+      "beads": 7,
+      "loose": 1,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 7
+      },
+      "score_stats": {
+        "count": 7,
+        "sum": 4.326421797275543,
+        "mean": 0.6180602567536491,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "no-19-the-fox-and-the-grapes",
+      "title": "No. 19 · The Fox and the Grapes · 第十九 · 狐指罵蒲提",
+      "sentences": {
+        "en": 8,
+        "zh": 7
+      },
+      "beads": 7,
+      "loose": 3,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 6,
+        "2:1": 1
+      },
+      "score_stats": {
+        "count": 7,
+        "sum": 4.135304510593414,
+        "mean": 0.5907577872276306,
+        "linked_zero": 0
+      }
+    }
+  ]
+}

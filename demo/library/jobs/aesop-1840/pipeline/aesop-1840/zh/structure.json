@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "side": "zh",
+  "metadata": {
+    "title": "意拾喻言·選篇",
+    "language": "zh",
+    "creator": "文梅先生／Robert Thom"
+  },
+  "opf": "content.opf",
+  "spine": [
+    "EPUB/chapter-001.xhtml",
+    "EPUB/chapter-002.xhtml"
+  ],
+  "spine_coverage": {
+    "text_documents": 2,
+    "represented": 2,
+    "complete": true,
+    "unrepresented": [],
+    "synthetic_sections": []
+  },
+  "sections": [
+    {
+      "id": "zh-s0001",
+      "title": "第五 · 犬影",
+      "unit_type": "section",
+      "number": null,
+      "part_number": null,
+      "depth": 0,
+      "parents": [],
+      "href": "EPUB/chapter-001.xhtml",
+      "fragment": "",
+      "source_hrefs": [
+        "EPUB/chapter-001.xhtml"
+      ],
+      "origin": "toc",
+      "heading_blocks": [],
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "第五 · 犬影",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "昔有犬過橋，口咬有肉一塊。",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "忽見橋下有犬，口咬肉，不知其為影也。",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "遂捨口中之肉，而奔奪之，幾乎淹死。",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "其真肉，已隨流水去矣。因貪其假，失卻其真。",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "世人有如此者！",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7
+          }
+        }
+      ],
+      "char_count": 83
+    },
+    {
+      "id": "zh-s0002",
+      "title": "第十九 · 狐指罵蒲提",
+      "unit_type": "section",
+      "number": null,
+      "part_number": null,
+      "depth": 0,
+      "parents": [],
+      "href": "EPUB/chapter-002.xhtml",
+      "fragment": "",
+      "source_hrefs": [
+        "EPUB/chapter-002.xhtml"
+      ],
+      "origin": "toc",
+      "heading_blocks": [],
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "第十九 · 狐指罵蒲提",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 2
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "狐經蒲提架下，渴欲啖之。",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "因其架太高，跳躍而摘之不得，遂悵悵然指罵之曰：",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 4
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "「此蒲提大不中用，酸而無味！」",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 5
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "抑知酸正可以生津而止渴，不過因其不得而反罵之耳！",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "俗云：「皆因自己無能，反說他人無用。」世間無日不如是也。",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7
+          }
+        }
+      ],
+      "char_count": 113
+    }
+  ],
+  "source": {
+    "source": "uploads/translation.epub",
+    "sha256": "3fdc354e3c17a5eeac72e2dd22911ab4d3523dcd8b7693fd6dc3f8e7175c221d",
+    "calibre": "ebook-convert",
+    "calibre_version": "ebook-convert.exe (calibre 9.8.0)"
+  }
+}

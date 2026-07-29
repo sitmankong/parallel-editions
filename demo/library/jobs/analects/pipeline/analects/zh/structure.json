@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "side": "zh",
+  "metadata": {
+    "title": "論語·學而第一",
+    "language": "zh",
+    "creator": "孔子及其弟子"
+  },
+  "opf": "content.opf",
+  "spine": [
+    "EPUB/chapter-001.xhtml"
+  ],
+  "spine_coverage": {
+    "text_documents": 1,
+    "represented": 1,
+    "complete": true,
+    "unrepresented": [],
+    "synthetic_sections": []
+  },
+  "sections": [
+    {
+      "id": "zh-s0001",
+      "title": "學而第一",
+      "unit_type": "section",
+      "number": null,
+      "part_number": null,
+      "depth": 0,
+      "parents": [],
+      "href": "EPUB/chapter-001.xhtml",
+      "fragment": "",
+      "source_hrefs": [
+        "EPUB/chapter-001.xhtml"
+      ],
+      "origin": "toc",
+      "heading_blocks": [],
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "學而第一",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「學而時習之，不亦說乎？有朋自遠方來，不亦樂乎？人不知而不慍，不亦君子乎？」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "有子曰：「其為人也孝弟，而好犯上者鮮矣；不好犯上，而好作亂者，未之有也。君子務本，本立而道生。孝弟也者，其為仁之本與！」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「巧言令色，鮮矣仁。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "曾子曰：「吾日三省吾身：為人謀，而不忠乎？與朋友交，而不信乎？傳不習乎？」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「道千乘之國，敬事而信，節用而愛人，使民以時。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「弟子，入則孝，出則弟，謹而信，凡愛眾，而親仁。行有餘力，則以學文。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子夏曰：「賢賢易色；事父母，能竭其力；事君，能致其身；與朋友交，言而有信。雖曰未學，吾必謂之學矣。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「君子不重，則不威；學則不固。主忠信。無友不如己者。過則勿憚改。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "曾子曰：「慎終追遠，民德歸厚矣。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子禽問於子貢曰：「夫子至於是邦也，必聞其政，求之與？抑與之與？」子貢曰：「夫子溫、良、恭、儉、讓以得之。夫子之求之也，其諸異乎人之求之與！」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「父在，觀其志；父沒，觀其行；三年無改於父之道，可謂孝矣。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "有子曰：「禮之用，和為貴。先王之道，斯為美；小大由之。有所不行，知和而和，不以禮節之，亦不可行也。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "有子曰：「信近於義，言可復也；恭近於禮，遠恥辱也；因不失其親，亦可宗也。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「君子食無求飽，居無求安，敏於事而慎於言，就有道而正焉，可謂好學也已。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子貢曰：「貧而無諂，富而無驕，何如？」子曰：「可也；未若貧而樂，富而好禮者也。」子貢曰：「詩云：『如切如磋，如琢如磨。』其斯之謂與？」子曰：「賜也，始可與言詩已矣；告諸往而知來者。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "子曰：「不患人之不己知，患不知人也。」",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 18
+          }
+        }
+      ],
+      "char_count": 663
+    }
+  ],
+  "source": {
+    "source": "uploads/translation.epub",
+    "sha256": "dd9b349436b304fa16b6d05e63c522ff69bf266af905c087cc91cfbcf82ab023",
+    "calibre": "ebook-convert",
+    "calibre_version": "ebook-convert.exe (calibre 9.8.0)"
+  }
+}

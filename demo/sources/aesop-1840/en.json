@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "book_id": "aesop-1840",
+  "language": "en",
+  "title": "Esop’s Fables — Selections",
+  "creator": "Robert Thom",
+  "chapters": [
+    {
+      "id": "dog-and-shadow",
+      "title": "No. 5 · The Dog and the Shadow",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A long time ago there was a dog who was crossing a bridge, and in his mouth he held firmly a piece of flesh,"
+        },
+        {
+          "type": "paragraph",
+          "text": "when all of a sudden he observed that below the bridge was another dog, who in his mouth was also holding a piece of flesh, and he knew not that he was a shadow."
+        },
+        {
+          "type": "paragraph",
+          "text": "So he forthwith parted with the flesh which he held in his mouth and hurriedly snatched at the other dog’s flesh, and was within an ace of being drowned!"
+        },
+        {
+          "type": "paragraph",
+          "text": "His true flesh, already following the current, was borne away for ever! Thus by coveting what was imaginary, he lost what was real!"
+        },
+        {
+          "type": "paragraph",
+          "text": "Among the men of this world there are too many of this description!"
+        }
+      ]
+    },
+    {
+      "id": "fox-and-grapes",
+      "title": "No. 19 · The Fox and the Grapes",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "A Fox passing below a stand on which grapes were growing, being thirsty, wanted to taste them."
+        },
+        {
+          "type": "paragraph",
+          "text": "But as the stand was too high, with all his leaping and skipping he could not manage to get hold of them; so with bitter disappointment he abused them, saying,"
+        },
+        {
+          "type": "paragraph",
+          "text": "“These grapes, I declare, are utterly useless! They are sour and devoid of all taste!”"
+        },
+        {
+          "type": "paragraph",
+          "text": "Now did he know that, being sour, they would most fitly moisten his lips and assuage his thirst! Only because he could not get them, he began on the other hand to abuse them!"
+        },
+        {
+          "type": "paragraph",
+          "text": "The proverb says: “Entirely owing to his own want of ability, he abuses on the contrary other people as useless!” And in this world there is not a single day that it is not so!"
+        }
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "book": "aesop-1840",
+      "chapter": "dog-and-shadow",
+      "title": "No. 5 · The Dog and the Shadow · 犬影",
+      "alignment": "editorial alignment transcribed from the parallel columns",
+      "source": "https://archive.org/details/esopsfableswritt00munmrich",
+      "rights": "Public-domain 1840 edition; capitalization, punctuation and whitespace normalized"
+    },
+    {
+      "book": "aesop-1840",
+      "chapter": "fox-and-grapes",
+      "title": "No. 19 · The Fox and the Grapes · 狐指罵蒲提",
+      "alignment": "editorial alignment transcribed from the parallel columns",
+      "source": "https://archive.org/details/esopsfableswritt00munmrich",
+      "rights": "Public-domain 1840 edition; capitalization, punctuation and whitespace normalized"
+    }
+  ]
+}

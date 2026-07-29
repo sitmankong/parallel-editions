@@ -1,0 +1,183 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch04",
+    "title": "Chapter 4 · 第4章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0004"
+      ],
+      "zh": [
+        "zh-s0004"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "loose",
+      "score": 0.211,
+      "en": "The Tao is (like) the emptiness of a vessel; and in our employment of it we must be on our guard against all fulness.",
+      "zh": "「道」沖，而用之或不盈。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 117
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "loose",
+      "score": 0.335,
+      "en": " How deep and unfathomable it is, as if it were the Honoured Ancestor of all things!",
+      "zh": "淵兮，似萬物之宗；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 118,
+            "end": 201
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 12,
+            "end": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "loose",
+      "score": 0.489,
+      "en": "\n\nWe should blunt our sharp points, and unravel the complications of things; we should attemper our brightness, and bring ourselves into agreement with the obscurity of others.",
+      "zh": "挫其銳，解其紛，和其光，同其塵；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 174
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 21,
+            "end": 37
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "loose",
+      "score": 0.142,
+      "en": " How pure and still the Tao is, as if it would ever so continue!",
+      "zh": "湛兮似或存。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 4,
+            "start": 175,
+            "end": 238
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 37,
+            "end": 43
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4",
+      "conf": "gold",
+      "score": 0.752,
+      "en": "\n\nI do not know whose son it is.",
+      "zh": "吾不知誰之子？",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 43,
+            "end": 50
+          }
+        ]
+      }
+    },
+    {
+      "id": "a5",
+      "conf": "loose",
+      "score": 0.227,
+      "en": " It might appear to have been before God.",
+      "zh": "象帝之先。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 5,
+            "start": 31,
+            "end": 71
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-004.xhtml",
+            "position": 3,
+            "start": 50,
+            "end": 55
+          }
+        ]
+      }
+    }
+  ]
+}

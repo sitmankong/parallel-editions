@@ -1,0 +1,82 @@
+{
+  "book_id": "mdn-how-web-works",
+  "profile": "pipeline/mdn-how-web-works/structure-profile.json",
+  "inputs": {
+    "en": "uploads/original.epub",
+    "zh": "uploads/translation.epub"
+  },
+  "quality": {
+    "structure": {
+      "publishable": true,
+      "coverage": {
+        "en": {
+          "expected": 1,
+          "paired": 1,
+          "complete": true
+        },
+        "zh": {
+          "expected": 1,
+          "paired": 1,
+          "complete": true
+        }
+      },
+      "unpaired": {
+        "en": [],
+        "zh": []
+      },
+      "ignored": {
+        "en": {
+          "excluded": [],
+          "no_counterpart": [],
+          "outside_body_range": []
+        },
+        "zh": {
+          "excluded": [],
+          "no_counterpart": [],
+          "outside_body_range": []
+        }
+      },
+      "median_length_ratio_zh_per_en": 0.328,
+      "blockers": [],
+      "warnings": []
+    },
+    "alignment": {
+      "publishable": true,
+      "chapters": 1,
+      "beads": 61,
+      "gaps": 0,
+      "gap_rate": 0.0,
+      "average_score": 0.8506,
+      "thresholds": {
+        "max_gap_rate": 0.1,
+        "min_average_score": 0.6
+      },
+      "blockers": []
+    }
+  },
+  "chapters": [
+    {
+      "id": "how-the-web-works",
+      "title": "How the web works · 万维网是如何工作的",
+      "sentences": {
+        "en": 64,
+        "zh": 63
+      },
+      "beads": 61,
+      "loose": 1,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 57,
+        "2:1": 1,
+        "3:1": 1,
+        "1:2": 2
+      },
+      "score_stats": {
+        "count": 61,
+        "sum": 51.888910591602325,
+        "mean": 0.8506378785508578,
+        "linked_zero": 0
+      }
+    }
+  ]
+}

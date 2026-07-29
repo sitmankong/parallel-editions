@@ -149,8 +149,15 @@ gap rate is at most 2% and mean score is at least 0.75 (configurable with
 auditable `report.json`, but does not update reader chapters or the manifest.
 
 Reader data is written to `data/<book-id>/` and `data/manifest.json` is updated.
-Both are local generated state and ignored by Git. Curated demo data is tracked in
-`data/manifest.example.json`; a missing local manifest is initialized from it.
+Private generated books remain ignored by Git. Four reusable English/Chinese
+demos are packaged as minimal EPUB pairs and built through this same pipeline:
+*The Analects*, *Tao Teh King*, the 1840 parallel edition of *Esop's Fables*,
+and MDN's *How the web works*. Their source fixtures, normalized OEB XHTML,
+reviewed structure profiles, pipeline-generated beads and quality reports are
+tracked so a fresh checkout uses the full-publication Reader rather than the
+legacy flat JSON view. Rebuild instructions, provenance and license terms are
+documented in [`demo/README.md`](demo/README.md) and
+[`data/README.md`](data/README.md).
 Use `--data-dir` and `--work-dir` to keep a trial run outside the repository.
 When refinement is enabled, `report.json` records every baseline window, model
 response, validation error, score and acceptance decision for later review.

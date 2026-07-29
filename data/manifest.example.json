@@ -1,52 +1,122 @@
 {
   "books": [
     {
-      "id": "odyssey",
-      "title": "The Odyssey · 奥德赛",
+      "id": "analects",
+      "title": "The Analects · 論語",
       "left": {
         "lang": "en",
-        "label": "English · Emily Wilson (2017)"
+        "label": "English · James Legge (1861)"
       },
       "right": {
         "lang": "zh",
-        "label": "中译 · 杨宪益《奥德修纪》"
+        "label": "文言中文 ·《論語》"
       },
-      "note": "英诗体 ⟷ 中韵文序诗＋散文（verse↔prose）",
+      "note": "Public-domain parallel text · Project Gutenberg #4094",
       "chapters": [
         {
-          "id": "book-01",
-          "title": "卷一 · 序诗与开头",
-          "file": "odyssey/book-01.json"
-        },
-        {
-          "id": "book-01-auto",
-          "title": "卷一 · 自動 (Bertalign)",
-          "file": "odyssey/book-01.auto.json"
+          "id": "ch01",
+          "title": "Book I · 學而第一",
+          "file": "analects/ch01.json"
         }
       ]
     },
     {
-      "id": "gulag",
-      "title": "The Gulag Archipelago · 古拉格群岛",
+      "id": "tao-te-ching",
+      "title": "Tao Teh King · 道德經",
       "left": {
         "lang": "en",
-        "label": "English · Whitney & Willetts 译"
+        "label": "English · James Legge (1891)"
       },
       "right": {
         "lang": "zh",
-        "label": "中译 · 《古拉格群岛》"
+        "label": "文言中文 ·《道德經》"
       },
-      "note": "散文 ⟷ 散文，近乎逐句对应（prose↔prose）",
+      "note": "Public-domain parallel text · Project Gutenberg #216 and #7337",
       "chapters": [
         {
-          "id": "part1-ch01",
-          "title": "第一部 第一章 · 逮捕（开头）",
-          "file": "gulag/part1-ch01.json"
+          "id": "ch01",
+          "title": "Chapter 1 · 第1章",
+          "file": "tao-te-ching/ch01.json"
         },
         {
-          "id": "part1-ch01-auto",
-          "title": "第一部 第一章 · 逮捕 · 自動 (Bertalign)",
-          "file": "gulag/part1-ch01.auto.json"
+          "id": "ch02",
+          "title": "Chapter 2 · 第2章",
+          "file": "tao-te-ching/ch02.json"
+        },
+        {
+          "id": "ch03",
+          "title": "Chapter 3 · 第3章",
+          "file": "tao-te-ching/ch03.json"
+        },
+        {
+          "id": "ch04",
+          "title": "Chapter 4 · 第4章",
+          "file": "tao-te-ching/ch04.json"
+        },
+        {
+          "id": "ch05",
+          "title": "Chapter 5 · 第5章",
+          "file": "tao-te-ching/ch05.json"
+        },
+        {
+          "id": "ch06",
+          "title": "Chapter 6 · 第6章",
+          "file": "tao-te-ching/ch06.json"
+        },
+        {
+          "id": "ch07",
+          "title": "Chapter 7 · 第7章",
+          "file": "tao-te-ching/ch07.json"
+        },
+        {
+          "id": "ch08",
+          "title": "Chapter 8 · 第8章",
+          "file": "tao-te-ching/ch08.json"
+        }
+      ]
+    },
+    {
+      "id": "aesop-1840",
+      "title": "Esop’s Fables · 意拾喻言",
+      "left": {
+        "lang": "en",
+        "label": "English · Robert Thom (1840)"
+      },
+      "right": {
+        "lang": "zh",
+        "label": "中文 · 文梅先生／Robert Thom (1840)"
+      },
+      "note": "Public-domain parallel edition · Canton Press Office, 1840",
+      "chapters": [
+        {
+          "id": "no-5-the-dog-and-the-shadow",
+          "title": "No. 5 · The Dog and the Shadow · 第五 · 犬影",
+          "file": "aesop-1840/no-5-the-dog-and-the-shadow.json"
+        },
+        {
+          "id": "no-19-the-fox-and-the-grapes",
+          "title": "No. 19 · The Fox and the Grapes · 第十九 · 狐指罵蒲提",
+          "file": "aesop-1840/no-19-the-fox-and-the-grapes.json"
+        }
+      ]
+    },
+    {
+      "id": "mdn-how-web-works",
+      "title": "How the web works · 万维网是如何工作的",
+      "left": {
+        "lang": "en",
+        "label": "English · MDN contributors"
+      },
+      "right": {
+        "lang": "zh",
+        "label": "简体中文 · MDN 贡献者"
+      },
+      "note": "CC BY-SA 2.5 or later · source commit 530c1f54",
+      "chapters": [
+        {
+          "id": "how-the-web-works",
+          "title": "How the web works · 万维网是如何工作的",
+          "file": "mdn-how-web-works/how-the-web-works.json"
         }
       ]
     }

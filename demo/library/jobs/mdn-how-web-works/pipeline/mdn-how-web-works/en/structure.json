@@ -1,0 +1,335 @@
+{
+  "schema_version": 1,
+  "side": "en",
+  "metadata": {
+    "title": "How the web works",
+    "language": "en",
+    "creator": "MDN contributors"
+  },
+  "opf": "content.opf",
+  "spine": [
+    "EPUB/chapter-001.xhtml"
+  ],
+  "spine_coverage": {
+    "text_documents": 1,
+    "represented": 1,
+    "complete": true,
+    "unrepresented": [],
+    "synthetic_sections": []
+  },
+  "sections": [
+    {
+      "id": "en-s0001",
+      "title": "How the web works",
+      "unit_type": "section",
+      "number": null,
+      "part_number": null,
+      "depth": 0,
+      "parents": [],
+      "href": "EPUB/chapter-001.xhtml",
+      "fragment": "",
+      "source_hrefs": [
+        "EPUB/chapter-001.xhtml"
+      ],
+      "origin": "toc",
+      "heading_blocks": [],
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "How the web works",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "How the web works provides a simplified view of what happens when you view a webpage in a web browser on your computer or phone.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "This theory is not essential to writing web code in the short term, but before long you’ll really start to benefit from understanding what’s happening in the background.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Clients and servers",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Computers connected to the internet are called clients and servers. A simplified diagram of how they interact might look like this:",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Clients are the typical web user’s internet-connected devices (for example, your computer connected to your Wi-Fi, or your phone connected to your mobile network) and web-accessing software available on those devices (usually a web browser like Firefox or Chrome).",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Servers are computers that store webpages, sites, or apps. When a client device wants to access a webpage, a copy of the webpage is downloaded from the server onto the client machine to be displayed in the user’s web browser.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 8
+          }
+        },
+        {
+          "type": "heading",
+          "text": "The other parts of the toolbox",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 9
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "The client and server we’ve described above don’t tell the whole story. There are many other parts involved, and we’ll describe them below.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 10
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "For now, let’s imagine that the web is a road. On one end of the road is the client, which is like your house. On the other end of the road is the server, which is a shop you want to buy something from.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 11
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "In addition to the client and the server, we also need to say hello to:",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 12
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Your internet connection: Allows you to send and receive data on the web. It’s basically like the street between your house and the shop.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 13
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "TCP/IP: Transmission Control Protocol and Internet Protocol are communication protocols that define how data should travel across the internet. This is like the transport mechanisms that let you place an order, go to the shop, and buy your goods. In our example, this is like a car or a bike (or however else you might get around).",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 14
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "DNS: Domain Name System is like an address book for websites. When you type a web address in your browser, the browser looks at the DNS to find the website’s IP address before it can retrieve the website. The browser needs to find out which server the website lives on, so it can send HTTP messages to the right place. This is like looking up the address of the shop so you can access it.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 15
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "HTTP: Hypertext Transfer Protocol is an application protocol that defines a language for clients and servers to speak to each other. This is like the language you use to order your goods.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 16
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Component files: A website is made up of many different files, which are like the different parts of the goods you buy from the shop. These files come in two main types:",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 17
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Code files: Websites are built primarily from HTML, CSS, and JavaScript, though you’ll meet other technologies a bit later.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 18
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Assets: This is a collective name for all the other stuff that makes up a website, such as images, music, video, Word documents, and PDFs.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 19
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "So what happens, exactly?",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 20
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "When you type a web address into your browser (for our analogy that’s like walking to the shop):",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 21
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "1. The browser goes to the DNS server, and finds the real address of the server that the website lives on (you find the address of the shop).",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 22
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "2. The browser sends an HTTP request message to the server, asking it to send a copy of the website to the client (you go to the shop and order your goods). This message, and all other data sent between the client and the server, is sent across your internet connection using TCP/IP.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 23
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "3. If the server approves the client’s request, the server sends the client a “200 OK” message, which means “Of course you can look at that website! Here it is”, and then starts sending the website’s files to the browser as a series of small chunks called data packets (the shop gives you your goods, and you bring them back to your house).",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 24
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "4. The browser assembles the small chunks into a complete web page and displays it to you (the goods arrive at your door—new shiny stuff, awesome!).",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 25
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Order in which component files are parsed",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 26
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "When browsers send requests to servers for HTML files, those HTML files often contain link elements referencing external CSS stylesheets and script elements referencing external JavaScript scripts. It’s important to know the order in which those files are parsed by the browser as the browser loads the page:",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 27
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "The browser parses the HTML file first, and that leads to the browser recognizing any link-element references to external CSS stylesheets and any script-element references to scripts.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 28
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "As the browser parses the HTML, it sends requests back to the server for any CSS files it has found from link elements, and any JavaScript files it has found from script elements, and from those, then parses the CSS and JavaScript.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 29
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "The browser generates an in-memory DOM tree from the parsed HTML, generates an in-memory CSSOM structure from the parsed CSS, and compiles and executes the parsed JavaScript.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 30
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "As the browser builds the DOM tree and applies the styles from the CSSOM tree and executes the JavaScript, a visual representation of the page is painted to the screen, and the user sees the page content and can begin to interact with it.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 31
+          }
+        },
+        {
+          "type": "heading",
+          "text": "DNS explained",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 32
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Real web addresses aren’t the nice, memorable strings you type into your address bar to find your favorite websites. They are special numbers that look like this: 192.0.2.172.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 33
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "This is called an IP address, and it represents a unique location on the web. However, it’s not very easy to remember, is it? That’s why the Domain Name System was invented. This system uses special servers that match up a web address you type into your browser (like “mozilla.org”) to the website’s real (IP) address.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 34
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Websites can be reached directly via their IP addresses. You can use a DNS lookup tool to find the IP address of a website.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 35
+          }
+        },
+        {
+          "type": "heading",
+          "text": "Packets explained",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 36
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Earlier we used the term “packets” to describe the format in which the data is transferred between the client and server. What do we mean here? Basically, when data is sent across the web, it is sent in thousands of small chunks. There are multiple reasons why data is sent in small packets. They are sometimes dropped or corrupted, and it’s easier to replace small chunks when this happens. Additionally, the packets can be routed along different paths, making the exchange faster and allowing many different users to download the same website at the same time. If each website was sent as a single big chunk, only one user could download it at a time, which obviously would make the web very inefficient and not much fun to use.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 37
+          }
+        }
+      ],
+      "char_count": 6452
+    }
+  ],
+  "source": {
+    "source": "uploads/original.epub",
+    "sha256": "8072f6ea27983a565ec756937933d5b81efbad779fa00d2fd20f3c7aa1d8e309",
+    "calibre": "ebook-convert",
+    "calibre_version": "ebook-convert.exe (calibre 9.8.0)"
+  }
+}

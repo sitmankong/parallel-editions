@@ -54,14 +54,18 @@ pip-wheel-metadata/
 # Source ebooks are local inputs.
 book/
 
-# Generated reader books are rebuildable, can be large, and may contain
-# copyrighted source text. Keep only the curated demo datasets in Git.
+# Generated private reader books are rebuildable, can be large, and may contain
+# copyrighted source text. Keep only the reusable pipeline-built demos in Git.
 data/manifest.json
 data/*/
-!data/odyssey/
-!data/odyssey/**
-!data/gulag/
-!data/gulag/**
+!data/analects/
+!data/analects/**
+!data/tao-te-ching/
+!data/tao-te-ching/**
+!data/aesop-1840/
+!data/aesop-1840/**
+!data/mdn-how-web-works/
+!data/mdn-how-web-works/**
 
 # Generated normalization caches and run reports.
 work/

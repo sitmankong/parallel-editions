@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "mdn-how-web-works",
+  "title": "How the web works · 万维网是如何工作的",
+  "source_language": "en",
+  "translation_language": "zh",
+  "source_filename": "original.epub",
+  "translation_filename": "translation.epub",
+  "status": "ready",
+  "progress": {
+    "percent": 100,
+    "stage": "Packaged demo is ready"
+  },
+  "created_at": "2026-07-29T00:00:00+00:00",
+  "updated_at": "2026-07-29T00:00:00+00:00",
+  "log": [
+    "Built by tools/build_demo_library.py through the production pipeline."
+  ],
+  "alignment": {
+    "engine": "LaBSE + Bertalign",
+    "refine": false
+  }
+}

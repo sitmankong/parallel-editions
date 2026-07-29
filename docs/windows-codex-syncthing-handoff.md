@@ -137,15 +137,17 @@ Wait until both devices report **Up to Date**. Verify the test library contains:
 
 ```text
 data\manifest.json
-data\odyssey\book-01.json
-data\odyssey\book-01.auto.json
-data\gulag\part1-ch01.json
-data\gulag\part1-ch01.auto.json
+data\analects\ch01.json
+data\tao-te-ching\ch01.json (through ch08.json)
+data\aesop-1840\no-5-the-dog-and-the-shadow.json
+data\aesop-1840\no-19-the-fox-and-the-grapes.json
+data\mdn-how-web-works\how-the-web-works.json
 jobs\
 ```
 
-Do not manually create or copy those book JSON files on Windows; they must arrive
-through Syncthing.
+Do not manually create or copy those generated reader files on Windows; they
+must arrive through Syncthing. Their full OEB demo publications are supplied by
+the Git checkout under `demo\library\jobs\`.
 
 ## Phase 3: Windows read-only smoke test
 
@@ -161,7 +163,8 @@ Verify:
 
 1. The terminal reports `Parallel Editions (read-only)`.
 2. The library page shows a `Read-only device` indicator.
-3. Odyssey and Gulag entries appear and their legacy reader JSON opens.
+3. The four reusable demo entries appear and open as complete EPUB publications
+   with headings and paragraph structure preserved.
 4. Navigating manually to `#import` returns to the library with a read-only
    message.
 5. `GET /api/config` reports `"read_only": true`.

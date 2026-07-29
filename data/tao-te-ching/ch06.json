@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch06",
+    "title": "Chapter 6 · 第6章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0006"
+      ],
+      "zh": [
+        "zh-s0006"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "loose",
+      "score": 0.5,
+      "en": "The valley spirit dies not, aye the same;The female mystery thus do we name.Its gate, from which at first they issued forth,Is called the root from which grew heaven and earth.Long and unbroken does its power remain,Used gently, and without the touch of pain.",
+      "zh": "谷神不死，是謂玄牝。玄牝之門，是謂天地根。綿綿若存，用之不勤。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-006.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 259
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-006.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 10
+          },
+          {
+            "href": "EPUB/chapter-006.xhtml",
+            "position": 3,
+            "start": 10,
+            "end": 21
+          },
+          {
+            "href": "EPUB/chapter-006.xhtml",
+            "position": 3,
+            "start": 21,
+            "end": 31
+          }
+        ]
+      }
+    }
+  ]
+}

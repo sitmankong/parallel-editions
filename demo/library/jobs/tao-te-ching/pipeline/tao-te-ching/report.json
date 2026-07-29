@@ -1,0 +1,229 @@
+{
+  "book_id": "tao-te-ching",
+  "profile": "pipeline/tao-te-ching/structure-profile.json",
+  "inputs": {
+    "en": "uploads/original.epub",
+    "zh": "uploads/translation.epub"
+  },
+  "quality": {
+    "structure": {
+      "publishable": true,
+      "coverage": {
+        "en": {
+          "expected": 8,
+          "paired": 8,
+          "complete": true
+        },
+        "zh": {
+          "expected": 8,
+          "paired": 8,
+          "complete": true
+        }
+      },
+      "unpaired": {
+        "en": [],
+        "zh": []
+      },
+      "ignored": {
+        "en": {
+          "excluded": [],
+          "no_counterpart": [],
+          "outside_body_range": []
+        },
+        "zh": {
+          "excluded": [],
+          "no_counterpart": [],
+          "outside_body_range": []
+        }
+      },
+      "median_length_ratio_zh_per_en": 0.113,
+      "blockers": [],
+      "warnings": []
+    },
+    "alignment": {
+      "publishable": true,
+      "chapters": 8,
+      "beads": 31,
+      "gaps": 0,
+      "gap_rate": 0.0,
+      "average_score": 0.46,
+      "thresholds": {
+        "max_gap_rate": 0.1,
+        "min_average_score": 0.4
+      },
+      "blockers": []
+    }
+  },
+  "chapters": [
+    {
+      "id": "ch01",
+      "title": "Chapter 1 · 第1章",
+      "sentences": {
+        "en": 7,
+        "zh": 8
+      },
+      "beads": 6,
+      "loose": 4,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 3,
+        "1:2": 2,
+        "2:1": 1
+      },
+      "score_stats": {
+        "count": 6,
+        "sum": 2.4648028165102005,
+        "mean": 0.41080046941836673,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch02",
+      "title": "Chapter 2 · 第2章",
+      "sentences": {
+        "en": 6,
+        "zh": 6
+      },
+      "beads": 4,
+      "loose": 2,
+      "gaps": 0,
+      "alignment_types": {
+        "1:2": 1,
+        "1:1": 2,
+        "3:2": 1
+      },
+      "score_stats": {
+        "count": 4,
+        "sum": 2.1577079594135284,
+        "mean": 0.5394269898533821,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch03",
+      "title": "Chapter 3 · 第3章",
+      "sentences": {
+        "en": 4,
+        "zh": 7
+      },
+      "beads": 3,
+      "loose": 1,
+      "gaps": 0,
+      "alignment_types": {
+        "1:3": 1,
+        "1:1": 1,
+        "2:3": 1
+      },
+      "score_stats": {
+        "count": 3,
+        "sum": 1.6818609833717346,
+        "mean": 0.5606203277905782,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch04",
+      "title": "Chapter 4 · 第4章",
+      "sentences": {
+        "en": 6,
+        "zh": 6
+      },
+      "beads": 6,
+      "loose": 5,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 6
+      },
+      "score_stats": {
+        "count": 6,
+        "sum": 2.155683606863022,
+        "mean": 0.359280601143837,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch05",
+      "title": "Chapter 5 · 第5章",
+      "sentences": {
+        "en": 4,
+        "zh": 5
+      },
+      "beads": 4,
+      "loose": 3,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 3,
+        "1:2": 1
+      },
+      "score_stats": {
+        "count": 4,
+        "sum": 1.9752509593963623,
+        "mean": 0.4938127398490906,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch06",
+      "title": "Chapter 6 · 第6章",
+      "sentences": {
+        "en": 1,
+        "zh": 3
+      },
+      "beads": 1,
+      "loose": 1,
+      "gaps": 0,
+      "alignment_types": {
+        "1:3": 1
+      },
+      "score_stats": {
+        "count": 1,
+        "sum": 0.4997735023498535,
+        "mean": 0.4997735023498535,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch07",
+      "title": "Chapter 7 · 第7章",
+      "sentences": {
+        "en": 5,
+        "zh": 5
+      },
+      "beads": 3,
+      "loose": 2,
+      "gaps": 0,
+      "alignment_types": {
+        "3:2": 1,
+        "1:1": 1,
+        "1:2": 1
+      },
+      "score_stats": {
+        "count": 3,
+        "sum": 1.5898514688014984,
+        "mean": 0.5299504896004995,
+        "linked_zero": 0
+      }
+    },
+    {
+      "id": "ch08",
+      "title": "Chapter 8 · 第8章",
+      "sentences": {
+        "en": 5,
+        "zh": 5
+      },
+      "beads": 4,
+      "loose": 4,
+      "gaps": 0,
+      "alignment_types": {
+        "1:1": 3,
+        "2:2": 1
+      },
+      "score_stats": {
+        "count": 4,
+        "sum": 1.7338730543851852,
+        "mean": 0.4334682635962963,
+        "linked_zero": 0
+      }
+    }
+  ]
+}

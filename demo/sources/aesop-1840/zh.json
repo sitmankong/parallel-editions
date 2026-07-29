@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "book_id": "aesop-1840",
+  "language": "zh",
+  "title": "意拾喻言·選篇",
+  "creator": "文梅先生／Robert Thom",
+  "chapters": [
+    {
+      "id": "dog-and-shadow",
+      "title": "第五 · 犬影",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "昔有犬過橋，口咬有肉一塊。"
+        },
+        {
+          "type": "paragraph",
+          "text": "忽見橋下有犬，口咬肉，不知其為影也。"
+        },
+        {
+          "type": "paragraph",
+          "text": "遂捨口中之肉，而奔奪之，幾乎淹死。"
+        },
+        {
+          "type": "paragraph",
+          "text": "其真肉，已隨流水去矣。因貪其假，失卻其真。"
+        },
+        {
+          "type": "paragraph",
+          "text": "世人有如此者！"
+        }
+      ]
+    },
+    {
+      "id": "fox-and-grapes",
+      "title": "第十九 · 狐指罵蒲提",
+      "blocks": [
+        {
+          "type": "paragraph",
+          "text": "狐經蒲提架下，渴欲啖之。"
+        },
+        {
+          "type": "paragraph",
+          "text": "因其架太高，跳躍而摘之不得，遂悵悵然指罵之曰："
+        },
+        {
+          "type": "paragraph",
+          "text": "「此蒲提大不中用，酸而無味！」"
+        },
+        {
+          "type": "paragraph",
+          "text": "抑知酸正可以生津而止渴，不過因其不得而反罵之耳！"
+        },
+        {
+          "type": "paragraph",
+          "text": "俗云：「皆因自己無能，反說他人無用。」世間無日不如是也。"
+        }
+      ]
+    }
+  ],
+  "provenance": [
+    {
+      "book": "aesop-1840",
+      "chapter": "dog-and-shadow",
+      "title": "No. 5 · The Dog and the Shadow · 犬影",
+      "alignment": "editorial alignment transcribed from the parallel columns",
+      "source": "https://archive.org/details/esopsfableswritt00munmrich",
+      "rights": "Public-domain 1840 edition; capitalization, punctuation and whitespace normalized"
+    },
+    {
+      "book": "aesop-1840",
+      "chapter": "fox-and-grapes",
+      "title": "No. 19 · The Fox and the Grapes · 狐指罵蒲提",
+      "alignment": "editorial alignment transcribed from the parallel columns",
+      "source": "https://archive.org/details/esopsfableswritt00munmrich",
+      "rights": "Public-domain 1840 edition; capitalization, punctuation and whitespace normalized"
+    }
+  ]
+}

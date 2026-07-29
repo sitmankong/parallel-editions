@@ -1,0 +1,111 @@
+{
+  "schema_version": 2,
+  "sources": {
+    "en": "73f3eb9d3afe44043959cef6b18a2caa248bec3d5f55e0c35f4c2550d4e2b303",
+    "zh": "3fdc354e3c17a5eeac72e2dd22911ab4d3523dcd8b7693fd6dc3f8e7175c221d"
+  },
+  "review": {
+    "status": "reviewed",
+    "anchors": [
+      {
+        "en": [
+          "en-s0001"
+        ],
+        "zh": [
+          "zh-s0001"
+        ],
+        "role": "first"
+      },
+      {
+        "en": [
+          "en-s0002"
+        ],
+        "zh": [
+          "zh-s0002"
+        ],
+        "role": "last"
+      }
+    ],
+    "included": {
+      "en": [],
+      "zh": [
+        "zh-s0001",
+        "zh-s0002"
+      ]
+    },
+    "excluded": {
+      "en": [],
+      "zh": []
+    },
+    "no_counterpart": {
+      "en": [],
+      "zh": []
+    },
+    "reviewed_at": "2026-07-29T12:09:44.462731+00:00",
+    "notes": "Packaged demo: matching EPUB chapters verified by the demo build."
+  },
+  "pairs": [
+    {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "first",
+      "id": "no-5-the-dog-and-the-shadow"
+    },
+    {
+      "en": [
+        "en-s0002"
+      ],
+      "zh": [
+        "zh-s0002"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "last",
+      "id": "no-19-the-fox-and-the-grapes"
+    }
+  ],
+  "diagnostics": {
+    "publishable": true,
+    "coverage": {
+      "en": {
+        "expected": 2,
+        "paired": 2,
+        "complete": true
+      },
+      "zh": {
+        "expected": 2,
+        "paired": 2,
+        "complete": true
+      }
+    },
+    "unpaired": {
+      "en": [],
+      "zh": []
+    },
+    "ignored": {
+      "en": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      },
+      "zh": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      }
+    },
+    "median_length_ratio_zh_per_en": 0.142,
+    "blockers": [],
+    "warnings": []
+  },
+  "unpaired": {
+    "en": [],
+    "zh": []
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": 2,
+  "sources": {
+    "en": "0c6b3fe09195302a6521329427bd4b8a029fc8d4d16e787e7368ce27a2bfe3e2",
+    "zh": "dd9b349436b304fa16b6d05e63c522ff69bf266af905c087cc91cfbcf82ab023"
+  },
+  "review": {
+    "status": "reviewed",
+    "anchors": [
+      {
+        "en": [
+          "en-s0001"
+        ],
+        "zh": [
+          "zh-s0001"
+        ],
+        "role": "first-last"
+      }
+    ],
+    "included": {
+      "en": [],
+      "zh": []
+    },
+    "excluded": {
+      "en": [],
+      "zh": []
+    },
+    "no_counterpart": {
+      "en": [],
+      "zh": []
+    },
+    "reviewed_at": "2026-07-29T12:08:58.735633+00:00",
+    "notes": "Packaged demo: matching EPUB chapters verified by the demo build."
+  },
+  "pairs": [
+    {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "first-last",
+      "id": "ch01"
+    }
+  ],
+  "diagnostics": {
+    "publishable": true,
+    "coverage": {
+      "en": {
+        "expected": 1,
+        "paired": 1,
+        "complete": true
+      },
+      "zh": {
+        "expected": 1,
+        "paired": 1,
+        "complete": true
+      }
+    },
+    "unpaired": {
+      "en": [],
+      "zh": []
+    },
+    "ignored": {
+      "en": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      },
+      "zh": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      }
+    },
+    "median_length_ratio_zh_per_en": 0.135,
+    "blockers": [],
+    "warnings": []
+  },
+  "unpaired": {
+    "en": [],
+    "zh": []
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch07",
+    "title": "Chapter 7 · 第7章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0007"
+      ],
+      "zh": [
+        "zh-s0007"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "gold",
+      "score": 0.76,
+      "en": "Heaven is long-enduring and earth continues long. The reason why heaven and earth are able to endure and continue thus long is because they do not live of, or for, themselves. This is how they are able to continue and endure.",
+      "zh": "天長地久。天地所以能長且久者，以其不自生，故能長久。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 49
+          },
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 50,
+            "end": 175
+          },
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 176,
+            "end": 225
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 5
+          },
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 5,
+            "end": 26
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "loose",
+      "score": 0.431,
+      "en": "\n\nTherefore the sage puts his own person last, and yet it is found in the foremost place; he treats his person as if it were foreign to him, and yet that person is preserved.",
+      "zh": "是以聖人後其身而身先，外其身而身存。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 172
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 26,
+            "end": 44
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "loose",
+      "score": 0.398,
+      "en": " Is it not because he has no personal and private ends, that therefore such ends are realised?",
+      "zh": "非以其無私邪？故能成其私。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 4,
+            "start": 173,
+            "end": 266
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 44,
+            "end": 51
+          },
+          {
+            "href": "EPUB/chapter-007.xhtml",
+            "position": 3,
+            "start": 51,
+            "end": 57
+          }
+        ]
+      }
+    }
+  ]
+}

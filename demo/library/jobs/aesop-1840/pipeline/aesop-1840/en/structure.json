@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "side": "en",
+  "metadata": {
+    "title": "Esop’s Fables — Selections",
+    "language": "en",
+    "creator": "Robert Thom"
+  },
+  "opf": "content.opf",
+  "spine": [
+    "EPUB/chapter-001.xhtml",
+    "EPUB/chapter-002.xhtml"
+  ],
+  "spine_coverage": {
+    "text_documents": 2,
+    "represented": 2,
+    "complete": true,
+    "unrepresented": [],
+    "synthetic_sections": []
+  },
+  "sections": [
+    {
+      "id": "en-s0001",
+      "title": "No. 5 · The Dog and the Shadow",
+      "unit_type": "section",
+      "number": null,
+      "part_number": null,
+      "depth": 0,
+      "parents": [],
+      "href": "EPUB/chapter-001.xhtml",
+      "fragment": "",
+      "source_hrefs": [
+        "EPUB/chapter-001.xhtml"
+      ],
+      "origin": "toc",
+      "heading_blocks": [],
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "No. 5 · The Dog and the Shadow",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "A long time ago there was a dog who was crossing a bridge, and in his mouth he held firmly a piece of flesh,",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "when all of a sudden he observed that below the bridge was another dog, who in his mouth was also holding a piece of flesh, and he knew not that he was a shadow.",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "So he forthwith parted with the flesh which he held in his mouth and hurriedly snatched at the other dog’s flesh, and was within an ace of being drowned!",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "His true flesh, already following the current, was borne away for ever! Thus by coveting what was imaginary, he lost what was real!",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Among the men of this world there are too many of this description!",
+          "locator": {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7
+          }
+        }
+      ],
+      "char_count": 650
+    },
+    {
+      "id": "en-s0002",
+      "title": "No. 19 · The Fox and the Grapes",
+      "unit_type": "section",
+      "number": null,
+      "part_number": null,
+      "depth": 0,
+      "parents": [],
+      "href": "EPUB/chapter-002.xhtml",
+      "fragment": "",
+      "source_hrefs": [
+        "EPUB/chapter-002.xhtml"
+      ],
+      "origin": "toc",
+      "heading_blocks": [],
+      "blocks": [
+        {
+          "type": "heading",
+          "text": "No. 19 · The Fox and the Grapes",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 2
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "A Fox passing below a stand on which grapes were growing, being thirsty, wanted to taste them.",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "But as the stand was too high, with all his leaping and skipping he could not manage to get hold of them; so with bitter disappointment he abused them, saying,",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 4
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "“These grapes, I declare, are utterly useless! They are sour and devoid of all taste!”",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 5
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "Now did he know that, being sour, they would most fitly moisten his lips and assuage his thirst! Only because he could not get them, he began on the other hand to abuse them!",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6
+          }
+        },
+        {
+          "type": "paragraph",
+          "text": "The proverb says: “Entirely owing to his own want of ability, he abuses on the contrary other people as useless!” And in this world there is not a single day that it is not so!",
+          "locator": {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7
+          }
+        }
+      ],
+      "char_count": 720
+    }
+  ],
+  "source": {
+    "source": "uploads/original.epub",
+    "sha256": "73f3eb9d3afe44043959cef6b18a2caa248bec3d5f55e0c35f4c2550d4e2b303",
+    "calibre": "ebook-convert",
+    "calibre_version": "ebook-convert.exe (calibre 9.8.0)"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "schema_version": 2,
+  "sources": {
+    "en": "8072f6ea27983a565ec756937933d5b81efbad779fa00d2fd20f3c7aa1d8e309",
+    "zh": "4b1b14a2e983ee6bd606278199fe635b9b2b985b8211c84dd4052fd05c0014c0"
+  },
+  "review": {
+    "status": "reviewed",
+    "anchors": [
+      {
+        "en": [
+          "en-s0001"
+        ],
+        "zh": [
+          "zh-s0001"
+        ],
+        "role": "first-last"
+      }
+    ],
+    "included": {
+      "en": [],
+      "zh": []
+    },
+    "excluded": {
+      "en": [],
+      "zh": []
+    },
+    "no_counterpart": {
+      "en": [],
+      "zh": []
+    },
+    "reviewed_at": "2026-07-29T12:10:07.570616+00:00",
+    "notes": "Packaged demo: matching EPUB chapters verified by the demo build."
+  },
+  "pairs": [
+    {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "first-last",
+      "id": "how-the-web-works"
+    }
+  ],
+  "diagnostics": {
+    "publishable": true,
+    "coverage": {
+      "en": {
+        "expected": 1,
+        "paired": 1,
+        "complete": true
+      },
+      "zh": {
+        "expected": 1,
+        "paired": 1,
+        "complete": true
+      }
+    },
+    "unpaired": {
+      "en": [],
+      "zh": []
+    },
+    "ignored": {
+      "en": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      },
+      "zh": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      }
+    },
+    "median_length_ratio_zh_per_en": 0.328,
+    "blockers": [],
+    "warnings": []
+  },
+  "unpaired": {
+    "en": [],
+    "zh": []
+  }
+}

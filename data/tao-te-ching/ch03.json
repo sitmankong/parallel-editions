@@ -1,0 +1,138 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch03",
+    "title": "Chapter 3 · 第3章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0003"
+      ],
+      "zh": [
+        "zh-s0003"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "gold",
+      "score": 0.627,
+      "en": "Not to value and employ men of superior ability is the way to keep the people from rivalry among themselves; not to prize articles which are difficult to procure is the way to keep them from becoming thieves; not to show them what is likely to excite their desires is the way to keep their minds from disorder.",
+      "zh": "不尚賢，使民不爭；不貴難得之貨，使民不為盜；不見可欲，使民心不亂。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 310
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 9
+          },
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 9,
+            "end": 22
+          },
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 22,
+            "end": 33
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "gold",
+      "score": 0.553,
+      "en": "\n\nTherefore the sage, in the exercise of his government, empties their minds, fills their bellies, weakens their wills, and strengthens their bones.",
+      "zh": "是以「聖人」之治，虛其心，實其腹，弱其志，強其骨。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 146
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 33,
+            "end": 58
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "loose",
+      "score": 0.502,
+      "en": "\n\nHe constantly (tries to) keep them without knowledge and without desire, and where there are those who have knowledge, to keep them from presuming to act (on it). When there is this abstinence from action, good order is universal.",
+      "zh": "常使民無知無欲。使夫智者不敢為也。為「無為」，則無不治。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 162
+          },
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 5,
+            "start": 163,
+            "end": 230
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 58,
+            "end": 66
+          },
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 66,
+            "end": 75
+          },
+          {
+            "href": "EPUB/chapter-003.xhtml",
+            "position": 3,
+            "start": 75,
+            "end": 86
+          }
+        ]
+      }
+    }
+  ]
+}

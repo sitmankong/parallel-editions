@@ -1,0 +1,207 @@
+{
+  "meta": {
+    "book": "aesop-1840",
+    "chapter": "no-5-the-dog-and-the-shadow",
+    "title": "No. 5 · The Dog and the Shadow · 第五 · 犬影",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.5,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public-domain 1840 edition; capitalization, punctuation and whitespace normalized",
+    "sources": [
+      "https://archive.org/details/esopsfableswritt00munmrich"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "gold",
+      "score": 0.662,
+      "en": "No. 5 · The Dog and the Shadow",
+      "zh": "第五 · 犬影",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 30
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 7
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "gold",
+      "score": 0.717,
+      "en": "\n\nA long time ago there was a dog who was crossing a bridge, and in his mouth he held firmly a piece of flesh,",
+      "zh": "\n\n昔有犬過橋，口咬有肉一塊。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 108
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 13
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "gold",
+      "score": 0.662,
+      "en": "\n\nwhen all of a sudden he observed that below the bridge was another dog, who in his mouth was also holding a piece of flesh, and he knew not that he was a shadow.",
+      "zh": "\n\n忽見橋下有犬，口咬肉，不知其為影也。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 161
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 18
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "loose",
+      "score": 0.527,
+      "en": "\n\nSo he forthwith parted with the flesh which he held in his mouth and hurriedly snatched at the other dog’s flesh, and was within an ace of being drowned!",
+      "zh": "\n\n遂捨口中之肉，而奔奪之，幾乎淹死。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 153
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 17
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4",
+      "conf": "gold",
+      "score": 0.602,
+      "en": "\n\nHis true flesh, already following the current, was borne away for ever!",
+      "zh": "\n\n其真肉，已隨流水去矣。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 71
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "a5",
+      "conf": "gold",
+      "score": 0.569,
+      "en": " Thus by coveting what was imaginary, he lost what was real!",
+      "zh": "因貪其假，失卻其真。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 72,
+            "end": 131
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 11,
+            "end": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "a6",
+      "conf": "gold",
+      "score": 0.586,
+      "en": "\n\nAmong the men of this world there are too many of this description!",
+      "zh": "\n\n世人有如此者！",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 67
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 7
+          }
+        ]
+      }
+    }
+  ]
+}

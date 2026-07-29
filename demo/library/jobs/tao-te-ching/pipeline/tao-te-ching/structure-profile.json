@@ -1,0 +1,234 @@
+{
+  "schema_version": 2,
+  "sources": {
+    "en": "c81b0192c6b35c78bfe1e4e36eb17d6f16c4b838578c6cf4237374025da4f919",
+    "zh": "c08221e66997d64ebbaf1b6b771f90c362bdf29a43b3083760be25580318f636"
+  },
+  "review": {
+    "status": "reviewed",
+    "anchors": [
+      {
+        "en": [
+          "en-s0001"
+        ],
+        "zh": [
+          "zh-s0001"
+        ],
+        "role": "first"
+      },
+      {
+        "en": [
+          "en-s0002"
+        ],
+        "zh": [
+          "zh-s0002"
+        ],
+        "role": "anchor"
+      },
+      {
+        "en": [
+          "en-s0003"
+        ],
+        "zh": [
+          "zh-s0003"
+        ],
+        "role": "anchor"
+      },
+      {
+        "en": [
+          "en-s0004"
+        ],
+        "zh": [
+          "zh-s0004"
+        ],
+        "role": "anchor"
+      },
+      {
+        "en": [
+          "en-s0005"
+        ],
+        "zh": [
+          "zh-s0005"
+        ],
+        "role": "anchor"
+      },
+      {
+        "en": [
+          "en-s0006"
+        ],
+        "zh": [
+          "zh-s0006"
+        ],
+        "role": "anchor"
+      },
+      {
+        "en": [
+          "en-s0007"
+        ],
+        "zh": [
+          "zh-s0007"
+        ],
+        "role": "anchor"
+      },
+      {
+        "en": [
+          "en-s0008"
+        ],
+        "zh": [
+          "zh-s0008"
+        ],
+        "role": "last"
+      }
+    ],
+    "included": {
+      "en": [],
+      "zh": []
+    },
+    "excluded": {
+      "en": [],
+      "zh": []
+    },
+    "no_counterpart": {
+      "en": [],
+      "zh": []
+    },
+    "reviewed_at": "2026-07-29T12:09:19.875786+00:00",
+    "notes": "Packaged demo: matching EPUB chapters verified by the demo build."
+  },
+  "pairs": [
+    {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "first",
+      "id": "ch01"
+    },
+    {
+      "en": [
+        "en-s0002"
+      ],
+      "zh": [
+        "zh-s0002"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "anchor",
+      "id": "ch02"
+    },
+    {
+      "en": [
+        "en-s0003"
+      ],
+      "zh": [
+        "zh-s0003"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "anchor",
+      "id": "ch03"
+    },
+    {
+      "en": [
+        "en-s0004"
+      ],
+      "zh": [
+        "zh-s0004"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "anchor",
+      "id": "ch04"
+    },
+    {
+      "en": [
+        "en-s0005"
+      ],
+      "zh": [
+        "zh-s0005"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "anchor",
+      "id": "ch05"
+    },
+    {
+      "en": [
+        "en-s0006"
+      ],
+      "zh": [
+        "zh-s0006"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "anchor",
+      "id": "ch06"
+    },
+    {
+      "en": [
+        "en-s0007"
+      ],
+      "zh": [
+        "zh-s0007"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "anchor",
+      "id": "ch07"
+    },
+    {
+      "en": [
+        "en-s0008"
+      ],
+      "zh": [
+        "zh-s0008"
+      ],
+      "confidence": 1.0,
+      "method": "human-anchor",
+      "anchor_role": "last",
+      "id": "ch08"
+    }
+  ],
+  "diagnostics": {
+    "publishable": true,
+    "coverage": {
+      "en": {
+        "expected": 8,
+        "paired": 8,
+        "complete": true
+      },
+      "zh": {
+        "expected": 8,
+        "paired": 8,
+        "complete": true
+      }
+    },
+    "unpaired": {
+      "en": [],
+      "zh": []
+    },
+    "ignored": {
+      "en": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      },
+      "zh": {
+        "excluded": [],
+        "no_counterpart": [],
+        "outside_body_range": []
+      }
+    },
+    "median_length_ratio_zh_per_en": 0.113,
+    "blockers": [],
+    "warnings": []
+  },
+  "unpaired": {
+    "en": [],
+    "zh": []
+  }
+}

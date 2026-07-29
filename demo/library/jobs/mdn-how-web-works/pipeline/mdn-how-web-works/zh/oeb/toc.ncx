@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="zho">
+  <head>
+    <meta name="dtb:uid" content="bca966bc-be9a-4a36-90df-8dc686cf3b5f"/>
+    <meta name="dtb:depth" content="2"/>
+    <meta name="dtb:generator" content="calibre (9.8.0)"/>
+    <meta name="dtb:totalPageCount" content="0"/>
+    <meta name="dtb:maxPageNumber" content="0"/>
+  </head>
+  <docTitle>
+    <text>万维网是如何工作的</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="url6A8XA2nVeiXO892CG7sF" playOrder="1" class="chapter">
+      <navLabel>
+        <text>万维网是如何工作的</text>
+      </navLabel>
+      <content src="EPUB/chapter-001.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>

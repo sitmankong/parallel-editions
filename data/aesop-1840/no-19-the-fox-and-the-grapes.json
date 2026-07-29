@@ -1,0 +1,213 @@
+{
+  "meta": {
+    "book": "aesop-1840",
+    "chapter": "no-19-the-fox-and-the-grapes",
+    "title": "No. 19 · The Fox and the Grapes · 第十九 · 狐指罵蒲提",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0002"
+      ],
+      "zh": [
+        "zh-s0002"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.5,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public-domain 1840 edition; capitalization, punctuation and whitespace normalized",
+    "sources": [
+      "https://archive.org/details/esopsfableswritt00munmrich"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "gold",
+      "score": 0.565,
+      "en": "No. 19 · The Fox and the Grapes",
+      "zh": "第十九 · 狐指罵蒲提",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 31
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 2,
+            "start": 0,
+            "end": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "loose",
+      "score": 0.514,
+      "en": "\n\nA Fox passing below a stand on which grapes were growing, being thirsty, wanted to taste them.",
+      "zh": "\n\n狐經蒲提架下，渴欲啖之。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 94
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "gold",
+      "score": 0.68,
+      "en": "\n\nBut as the stand was too high, with all his leaping and skipping he could not manage to get hold of them; so with bitter disappointment he abused them, saying,",
+      "zh": "\n\n因其架太高，跳躍而摘之不得，遂悵悵然指罵之曰：",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 159
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 23
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "gold",
+      "score": 0.715,
+      "en": "\n\n“These grapes, I declare, are utterly useless! They are sour and devoid of all taste!”",
+      "zh": "\n\n「此蒲提大不中用，酸而無味！」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 86
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 15
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4",
+      "conf": "loose",
+      "score": 0.412,
+      "en": "\n\nNow did he know that, being sour, they would most fitly moisten his lips and assuage his thirst! Only because he could not get them, he began on the other hand to abuse them!",
+      "zh": "\n\n抑知酸正可以生津而止渴，不過因其不得而反罵之耳！",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 96
+          },
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6,
+            "start": 97,
+            "end": 174
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "a5",
+      "conf": "gold",
+      "score": 0.726,
+      "en": "\n\nThe proverb says: “Entirely owing to his own want of ability, he abuses on the contrary other people as useless!”",
+      "zh": "\n\n俗云：「皆因自己無能，反說他人無用。」",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 113
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7,
+            "start": 0,
+            "end": 19
+          }
+        ]
+      }
+    },
+    {
+      "id": "a6",
+      "conf": "loose",
+      "score": 0.523,
+      "en": " And in this world there is not a single day that it is not so!",
+      "zh": "世間無日不如是也。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7,
+            "start": 114,
+            "end": 176
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-002.xhtml",
+            "position": 7,
+            "start": 19,
+            "end": 28
+          }
+        ]
+      }
+    }
+  ]
+}

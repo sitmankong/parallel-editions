@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='utf-8'?>
+<package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uuid_id">
+  <metadata xmlns:opf="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:calibre="http://calibre.kovidgoyal.net/2009/metadata">
+    <dc:language>en</dc:language>
+    <dc:title>How the web works</dc:title>
+    <dc:creator opf:file-as="Unknown" opf:role="aut">MDN contributors</dc:creator>
+    <dc:contributor opf:role="bkp">calibre (9.8.0) [http://calibre-ebook.com]</dc:contributor>
+    <dc:identifier opf:scheme="PARALLEL-EDITIONS-DEMO">mdn-how-web-works:en</dc:identifier>
+    <dc:identifier id="uuid_id" opf:scheme="uuid">a96ea47d-cac6-42d6-a427-728ee4c68f65</dc:identifier>
+    <meta name="calibre:timestamp" content="2026-07-29T12:10:06.141905+00:00"/>
+  </metadata>
+  <manifest>
+    <item id="chapter-001" href="EPUB/chapter-001.xhtml" media-type="application/xhtml+xml"/>
+    <item id="page_css" href="page_styles.css" media-type="text/css"/>
+    <item id="css" href="stylesheet.css" media-type="text/css"/>
+    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>
+  </manifest>
+  <spine toc="ncx">
+    <itemref idref="chapter-001"/>
+  </spine>
+</package>

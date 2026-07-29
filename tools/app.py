@@ -28,6 +28,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PIPELINE_DIR = os.path.join(PROJECT, "tools", "pipeline")
+PACKAGED_DEMO_JOB_ROOT = os.path.join(PROJECT, "demo", "library", "jobs")
 sys.path.insert(0, PIPELINE_DIR)
 
 import ingest  # noqa: E402
@@ -274,8 +275,11 @@ class JobStore:
 
 class LocalLibrary:
     def __init__(self, job_root, data_dir, calibre=None, device=None,
-                 ollama_model="qwen3.5:9b", read_only=False, writer_lock=None):
+                 ollama_model="qwen3.5:9b", read_only=False, writer_lock=None,
+                 demo_job_root=PACKAGED_DEMO_JOB_ROOT):
         self.store = JobStore(job_root, create=not read_only)
+        self.demo_store = (JobStore(demo_job_root, create=False)
+                           if demo_job_root and os.path.isdir(demo_job_root) else None)
         self.data_dir = os.path.abspath(data_dir)
         if read_only:
             self.manifest_path = os.path.join(self.data_dir, emit.MANIFEST_NAME)
@@ -324,8 +328,9 @@ class LocalLibrary:
                                   progress={"percent": 100, "stage": "Alignment was interrupted"},
                                   error="The app stopped during alignment. It is safe to retry.")
 
-    def _paths(self, state):
-        job_dir = self.store.directory(state["id"])
+    def _paths(self, state, store=None):
+        store = store or self.store
+        job_dir = store.directory(state["id"])
         work_root = os.path.join(job_dir, "pipeline")
         pipeline_job = os.path.join(work_root, state["id"])
         return {
@@ -341,6 +346,14 @@ class LocalLibrary:
             "report": os.path.join(pipeline_job, "report.json"),
         }
 
+    def _reader_state(self, book_id):
+        try:
+            return self.store.get(book_id), self.store
+        except KeyError:
+            if self.demo_store is None:
+                raise
+            return self.demo_store.get(book_id), self.demo_store
+
     @staticmethod
     def _public(state):
         result = dict(state)
@@ -353,7 +366,7 @@ class LocalLibrary:
         known = {state["id"] for state in jobs}
         if os.path.isfile(self.manifest_path):
             try:
-                with open(self.manifest_path, encoding="utf-8") as f:
+                with open(self.manifest_path, encoding="utf-8-sig") as f:
                     manifest = json.load(f)
                 for book in manifest.get("books", []):
                     if book.get("id") not in known:
@@ -464,8 +477,8 @@ class LocalLibrary:
                               progress={"percent": 100, "stage": "Import failed"},
                               error=str(exc))
 
-    def _load_structures(self, state):
-        paths = self._paths(state)
+    def _load_structures(self, state, paths=None):
+        paths = paths or self._paths(state)
         with open(paths["en_structure"], encoding="utf-8") as f:
             en = json.load(f)
         with open(paths["zh_structure"], encoding="utf-8") as f:
@@ -473,7 +486,7 @@ class LocalLibrary:
         return en, zh, paths
 
     def _manifest_book(self, book_id):
-        with open(self.manifest_path, encoding="utf-8") as f:
+        with open(self.manifest_path, encoding="utf-8-sig") as f:
             manifest = json.load(f)
         return next((book for book in manifest.get("books", [])
                      if book.get("id") == book_id), None)
@@ -583,8 +596,8 @@ class LocalLibrary:
         }
 
     def _reader_context(self, book_id):
-        state = self.store.get(book_id)
-        paths = self._paths(state)
+        state, store = self._reader_state(book_id)
+        paths = self._paths(state, store)
         required = [paths["en_structure"], paths["zh_structure"], paths["profile"],
                     self.manifest_path]
         if not all(os.path.isfile(path) for path in required):
@@ -594,7 +607,7 @@ class LocalLibrary:
             cached = self._reader_cache.get(book_id)
             if cached and cached["stamp"] == stamp:
                 return cached
-        en, zh, _ = self._load_structures(state)
+        en, zh, _ = self._load_structures(state, paths)
         with open(paths["profile"], encoding="utf-8") as f:
             profile = json.load(f)
         manifest_book = self._manifest_book(book_id)

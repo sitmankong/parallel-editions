@@ -1,0 +1,63 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1" xml:lang="eng">
+  <head>
+    <meta name="dtb:uid" content="5ecb8d32-4ce7-4aa5-8b56-81a6ff5e0598"/>
+    <meta name="dtb:depth" content="2"/>
+    <meta name="dtb:generator" content="calibre (9.8.0)"/>
+    <meta name="dtb:totalPageCount" content="0"/>
+    <meta name="dtb:maxPageNumber" content="0"/>
+  </head>
+  <docTitle>
+    <text>Tao Teh King — Chapters 1–8</text>
+  </docTitle>
+  <navMap>
+    <navPoint id="uSBzEmD4PPkMQMNeKFzQ6yA" playOrder="1" class="chapter">
+      <navLabel>
+        <text>Chapter 1</text>
+      </navLabel>
+      <content src="EPUB/chapter-001.xhtml"/>
+    </navPoint>
+    <navPoint id="uZsAShEZAMhmY2bsmWredr6" playOrder="2" class="chapter">
+      <navLabel>
+        <text>Chapter 2</text>
+      </navLabel>
+      <content src="EPUB/chapter-002.xhtml"/>
+    </navPoint>
+    <navPoint id="up3XlQrsCIDv3zPI8aFBRZ9" playOrder="3" class="chapter">
+      <navLabel>
+        <text>Chapter 3</text>
+      </navLabel>
+      <content src="EPUB/chapter-003.xhtml"/>
+    </navPoint>
+    <navPoint id="uEvftNcJXqupbQqH8JWAtHB" playOrder="4" class="chapter">
+      <navLabel>
+        <text>Chapter 4</text>
+      </navLabel>
+      <content src="EPUB/chapter-004.xhtml"/>
+    </navPoint>
+    <navPoint id="uXHzmcwm5n6hVLJ5NTXOCp2" playOrder="5" class="chapter">
+      <navLabel>
+        <text>Chapter 5</text>
+      </navLabel>
+      <content src="EPUB/chapter-005.xhtml"/>
+    </navPoint>
+    <navPoint id="uwo4oNRLE4MkYkcW6GmMkD2" playOrder="6" class="chapter">
+      <navLabel>
+        <text>Chapter 6</text>
+      </navLabel>
+      <content src="EPUB/chapter-006.xhtml"/>
+    </navPoint>
+    <navPoint id="ucrVHTfSVEesEYRqDpaWfV4" playOrder="7" class="chapter">
+      <navLabel>
+        <text>Chapter 7</text>
+      </navLabel>
+      <content src="EPUB/chapter-007.xhtml"/>
+    </navPoint>
+    <navPoint id="uyFY2CIlQkirykNmALeCxk5" playOrder="8" class="chapter">
+      <navLabel>
+        <text>Chapter 8</text>
+      </navLabel>
+      <content src="EPUB/chapter-008.xhtml"/>
+    </navPoint>
+  </navMap>
+</ncx>

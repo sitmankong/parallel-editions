@@ -1,0 +1,139 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch05",
+    "title": "Chapter 5 · 第5章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0005"
+      ],
+      "zh": [
+        "zh-s0005"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "loose",
+      "score": 0.519,
+      "en": "Heaven and earth do not act from (the impulse of) any wish to be benevolent; they deal with all things as the dogs of grass are dealt with.",
+      "zh": "天地不仁，以萬物為芻狗；",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 139
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 12
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "loose",
+      "score": 0.471,
+      "en": " The sages do not act from (any wish to be) benevolent; they deal with the people as the dogs of grass are dealt with.",
+      "zh": "聖人不仁，以百姓為芻狗。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 140,
+            "end": 257
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 12,
+            "end": 24
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "gold",
+      "score": 0.601,
+      "en": "\n\nMay not the space between heaven and earth be compared to a bellows?",
+      "zh": "天地之間，其猶橐蘥乎？",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 68
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 24,
+            "end": 35
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "loose",
+      "score": 0.384,
+      "en": "\n\n’Tis emptied, yet it loses not its power;’Tis moved again, and sends forth air the more.Much speech to swift exhaustion lead we see;Your inner being guard, and keep it free.",
+      "zh": "虛而不屈，動而愈出。多言數窮，不如守中。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 173
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 35,
+            "end": 45
+          },
+          {
+            "href": "EPUB/chapter-005.xhtml",
+            "position": 3,
+            "start": 45,
+            "end": 55
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "meta": {
+    "book": "tao-te-ching",
+    "chapter": "ch01",
+    "title": "Chapter 1 · 第1章",
+    "aligner": "bertalign-labse",
+    "loose_below": 0.55,
+    "source_sections": {
+      "en": [
+        "en-s0001"
+      ],
+      "zh": [
+        "zh-s0001"
+      ]
+    },
+    "generated_by": "tools/pipeline/run.py",
+    "source_epubs": [
+      "uploads/original.epub",
+      "uploads/translation.epub"
+    ],
+    "quality_profile": {
+      "min_average_score": 0.4,
+      "max_gap_rate": 0.1
+    },
+    "rights": "Public domain in the USA; whitespace normalized for this demo",
+    "sources": [
+      "https://www.gutenberg.org/ebooks/216",
+      "https://www.gutenberg.org/ebooks/7337"
+    ]
+  },
+  "beads": [
+    {
+      "id": "a0",
+      "conf": "loose",
+      "score": 0.074,
+      "en": "The Tao that can be trodden is not the enduring and unchanging Tao.",
+      "zh": "道可道，非常道。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 67
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 0,
+            "end": 8
+          }
+        ]
+      }
+    },
+    {
+      "id": "a1",
+      "conf": "loose",
+      "score": 0.356,
+      "en": " The name that can be named is not the enduring and unchanging name.",
+      "zh": "名可名，非常名。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 68,
+            "end": 135
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 8,
+            "end": 16
+          }
+        ]
+      }
+    },
+    {
+      "id": "a2",
+      "conf": "gold",
+      "score": 0.68,
+      "en": "\n\n(Conceived of as) having no name, it is the Originator of heaven and earth; (conceived of as) having a name, it is the Mother of all things.",
+      "zh": "無，名天地之始；有，名萬物之母。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 4,
+            "start": 0,
+            "end": 140
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 16,
+            "end": 24
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 24,
+            "end": 32
+          }
+        ]
+      }
+    },
+    {
+      "id": "a3",
+      "conf": "loose",
+      "score": 0.426,
+      "en": "\n\nAlways without desire we must be found,If its deep mystery we would sound;But if desire always within us be,Its outer fringe is all that we shall see.",
+      "zh": "故常無，欲以觀其妙；常有，欲以觀其徼。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 5,
+            "start": 0,
+            "end": 150
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 32,
+            "end": 42
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 42,
+            "end": 51
+          }
+        ]
+      }
+    },
+    {
+      "id": "a4",
+      "conf": "gold",
+      "score": 0.557,
+      "en": "\n\nUnder these two aspects, it is really the same; but as development takes place, it receives the different names. Together we call them the Mystery.",
+      "zh": "此兩者，同出而異名，同謂之玄。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 0,
+            "end": 112
+          },
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 113,
+            "end": 147
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 51,
+            "end": 66
+          }
+        ]
+      }
+    },
+    {
+      "id": "a5",
+      "conf": "loose",
+      "score": 0.371,
+      "en": " Where the Mystery is the deepest is the gate of all that is subtle and wonderful.",
+      "zh": "玄之又玄，眾妙之門。",
+      "locators": {
+        "en": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 6,
+            "start": 148,
+            "end": 229
+          }
+        ],
+        "zh": [
+          {
+            "href": "EPUB/chapter-001.xhtml",
+            "position": 3,
+            "start": 66,
+            "end": 76
+          }
+        ]
+      }
+    }
+  ]
+}

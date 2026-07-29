@@ -87,6 +87,44 @@ class AppTest(unittest.TestCase):
             with self.assertRaises(app_mod.LibraryReadOnlyError):
                 library.create_book(None, None, None, None, None)
 
+    def test_library_lists_books_from_utf8_bom_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            os.makedirs(data_dir)
+            manifest = {"books": [{"id": "demo", "title": "Demo", "chapters": []}]}
+            with open(os.path.join(data_dir, "manifest.json"), "w",
+                      encoding="utf-8-sig") as f:
+                json.dump(manifest, f)
+
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), data_dir, read_only=True)
+
+            self.assertEqual(
+                [{"id": "demo", "title": "Demo", "status": "ready",
+                  "existing": True, "reader_url": "/reader?book=demo"}],
+                library.list_books())
+
+    def test_reader_state_falls_back_to_packaged_demo_jobs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir = os.path.join(tmp, "data")
+            local_jobs = os.path.join(tmp, "local-jobs")
+            demo_jobs = os.path.join(tmp, "demo-jobs")
+            os.makedirs(data_dir)
+            os.makedirs(os.path.join(demo_jobs, "demo"))
+            with open(os.path.join(data_dir, "manifest.json"), "w", encoding="utf-8") as f:
+                json.dump({"books": []}, f)
+            demo_state = {"id": "demo", "title": "Demo", "status": "ready"}
+            with open(os.path.join(demo_jobs, "demo", "job.json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(demo_state, f)
+
+            library = app_mod.LocalLibrary(
+                local_jobs, data_dir, read_only=True, demo_job_root=demo_jobs)
+
+            state, store = library._reader_state("demo")
+            self.assertEqual(demo_state, state)
+            self.assertEqual(os.path.abspath(demo_jobs), store.root)
+
     def test_library_seeds_local_manifest_from_example(self):
         with tempfile.TemporaryDirectory() as tmp:
             data_dir = os.path.join(tmp, "data")
