@@ -6,13 +6,14 @@ history, or modify the production library.
 
 ## Context from the MacBook
 
-- GitHub repository: `https://github.com/sitmankong/parallel-text-reader.git`
+- GitHub repository: `https://github.com/sitmankong/parallel-editions.git`
 - Remote feature branch: `origin/codex/syncthing-library`
 - Tested implementation commit: `<REWRITTEN_COMMIT>`
 - Mac Syncthing version: `2.1.2`
 - Mac Syncthing Device ID:
   `<SYNCTHING_DEVICE_ID_REMOVED>`
-- Mac development test folder:
+- Mac development test folder (its operational identifiers predate the Parallel
+  Editions rename and must not be changed without reconfiguring Syncthing):
   - Folder ID: `parallel-editions-library-test`
   - Label: `Parallel Editions Library Test`
   - Path on Mac: `/path/to/ParallelEditionsLibrary-Test`
@@ -28,7 +29,8 @@ history, or modify the production library.
 The feature adds:
 
 - `--library-root`, deriving portable `data/` and `jobs/` directories;
-- a synchronized `.translation-reader-writer.json` advisory lock;
+- synchronized `.parallel-editions-writer.json` and legacy-compatible
+  `.translation-reader-writer.json` advisory locks;
 - `--read-only` mode that rejects every mutating API operation;
 - `--force-library-lock` for an explicitly confirmed stale lock;
 - read-only UI treatment;
@@ -157,14 +159,15 @@ Start the app against the synchronized test root:
 
 Verify:
 
-1. The terminal reports `Parallel Text Reader (read-only)`.
+1. The terminal reports `Parallel Editions (read-only)`.
 2. The library page shows a `Read-only device` indicator.
 3. Odyssey and Gulag entries appear and their legacy reader JSON opens.
 4. Navigating manually to `#import` returns to the library with a read-only
    message.
 5. `GET /api/config` reports `"read_only": true`.
 6. `GET /api/books` reports `"read_only": true`.
-7. No `.translation-reader-writer.json` is created in read-only mode.
+7. Neither `.parallel-editions-writer.json` nor the compatibility
+   `.translation-reader-writer.json` is created in read-only mode.
 8. A mutating API request, if tested, returns HTTP 423 rather than modifying
    the library.
 
@@ -172,7 +175,7 @@ Stop the app cleanly after the checks.
 
 ## Phase 4: writer-lock validation on the test library
 
-Only continue after Syncthing is Up to Date and no Mac Translation Reader
+Only continue after Syncthing is Up to Date and no Mac Parallel Editions
 process is using the test library.
 
 Start one writable Windows instance:
@@ -182,8 +185,9 @@ Start one writable Windows instance:
   --library-root "$env:USERPROFILE\ParallelEditionsLibrary-Test"
 ```
 
-Verify `.translation-reader-writer.json` appears and contains the Windows host,
-PID, token, and start time. Without stopping the first instance, try a second
+Verify `.parallel-editions-writer.json` and its legacy-compatible
+`.translation-reader-writer.json` both appear and contain the Windows host, PID,
+token, and start time. Without stopping the first instance, try a second
 writable instance on another port:
 
 ```powershell

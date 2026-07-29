@@ -1,9 +1,10 @@
-# Translation Reader
+# Parallel Editions
 
-Align an English EPUB with its Chinese translation and generate the JSON used by
-`reader.html`. The production pipeline is book-agnostic: calibre normalizes both
-EPUBs to OEB, the OPF spine and TOC become auditable structure JSON, and chapter
-pairing is stored as editable data rather than Python rules.
+Align an original book with its translation, then read the matched editions side
+by side. The current ingestion format is EPUB: calibre normalizes both books to
+OEB, the OPF spine and TOC become auditable structure JSON, and chapter pairing
+is stored as editable data rather than Python rules. The alignment output powers
+the parallel reading view in `reader.html`.
 
 Here, book-agnostic means there are no title- or author-specific code paths. The
 current pipeline is still intentionally English/Chinese-specific, expects a
@@ -38,7 +39,7 @@ For a private library shared between Windows and macOS with Syncthing, keep the
 Git checkout separate and start the app with a portable root:
 
 ```bash
-.venv/bin/python tools/app.py --library-root "/path/to/TranslationReaderLibrary"
+.venv/bin/python tools/app.py --library-root "/path/to/ParallelEditionsLibrary"
 ```
 
 This places both reader data and full-EPUB job artifacts under that root. A

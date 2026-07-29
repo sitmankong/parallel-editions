@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Parallel EPUB Reader</title>
+<title>Parallel Editions</title>
 <style>
 :root{--paper:#f6f1e8;--panel:#fffdf8;--chrome:#fffdf8f7;--ink:#25211d;--muted:#746b60;--rule:#d8cdbf;--accent:#79522d;--active:#efe1cf;--good:#2f6f52;--warn:#a66712;--bad:#a33c35;--aligned:#dcece3;--loose:#f7ddb4;--gap:#f4c6c1;--untracked:#eadfcf;--font-scale:1}
 *{box-sizing:border-box}html,body{height:100%;margin:0}
@@ -28,7 +28,7 @@ select{min-width:0;border:1px solid var(--rule);border-radius:8px;background:var
 </style>
 </head>
 <body class="audit-on">
-<header class="topbar"><a class="back" href="/">← Library</a><span class="brand">Parallel EPUB Reader</span><select id="bookSel" aria-label="Book"></select><span class="grow"></span><span class="coverage" id="coverage">Loading…</span></header>
+<header class="topbar"><a class="back" href="/">← Library</a><span class="brand">Parallel Editions</span><select id="bookSel" aria-label="Book"></select><span class="grow"></span><span class="coverage" id="coverage">Loading…</span></header>
 <nav class="toolbar"><button class="btn" id="prevBtn" title="Previous section">←</button><select id="entrySel" aria-label="Section"></select><button class="btn" id="nextBtn" title="Next section">→</button><button class="btn on" id="syncBtn" title="Synchronize the two columns">Sync</button><button class="btn on" id="auditBtn" title="Mark text outside the alignment">Audit</button><button class="btn" id="reviewBtn" title="Open the next low-confidence alignment">Review</button><button class="btn" id="appearanceBtn" aria-expanded="false" aria-controls="appearancePanel">Appearance</button><button class="btn" id="smallerBtn" title="Smaller text">A−</button><button class="btn" id="largerBtn" title="Larger text">A+</button></nav>
 <aside class="appearance-panel" id="appearancePanel" role="dialog" aria-label="Reading appearance" hidden>
   <div class="appearance-head"><strong>Reading appearance</strong><span class="grow"></span><button class="btn" id="closeAppearance" aria-label="Close appearance settings">×</button></div>

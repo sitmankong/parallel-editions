@@ -49,6 +49,8 @@ class AppTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             first = app_mod.LibraryWriterLock(tmp).acquire()
             try:
+                for path in first.paths:
+                    self.assertTrue(os.path.exists(path))
                 with self.assertRaisesRegex(app_mod.LibraryLockError,
                                             "already writable"):
                     app_mod.LibraryWriterLock(tmp).acquire()
@@ -58,8 +60,20 @@ class AppTest(unittest.TestCase):
 
             replacement = app_mod.LibraryWriterLock(tmp).acquire()
             replacement.release()
-            self.assertFalse(os.path.exists(os.path.join(
-                tmp, app_mod.LIBRARY_LOCK_NAME)))
+            for name in ((app_mod.LIBRARY_LOCK_NAME,) +
+                         app_mod.LEGACY_LIBRARY_LOCK_NAMES):
+                self.assertFalse(os.path.exists(os.path.join(tmp, name)))
+
+    def test_legacy_writer_lock_still_blocks_parallel_editions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy_path = os.path.join(
+                tmp, app_mod.LEGACY_LIBRARY_LOCK_NAMES[0])
+            with open(legacy_path, "w", encoding="utf-8") as handle:
+                json.dump({"device": "legacy-device", "pid": 42}, handle)
+
+            with self.assertRaisesRegex(app_mod.LibraryLockError,
+                                        "legacy-device"):
+                app_mod.LibraryWriterLock(tmp).acquire()
 
     def test_read_only_library_rejects_mutations(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -42,7 +42,8 @@ LANGUAGES = [
     {"code": "en", "label": "English"},
     {"code": "zh", "label": "中文"},
 ]
-LIBRARY_LOCK_NAME = ".translation-reader-writer.json"
+LIBRARY_LOCK_NAME = ".parallel-editions-writer.json"
+LEGACY_LIBRARY_LOCK_NAMES = (".translation-reader-writer.json",)
 
 
 class LibraryReadOnlyError(RuntimeError):
@@ -103,6 +104,10 @@ class LibraryWriterLock:
     def __init__(self, library_root):
         self.library_root = os.path.abspath(library_root)
         self.path = os.path.join(self.library_root, LIBRARY_LOCK_NAME)
+        self.paths = [self.path] + [
+            os.path.join(self.library_root, name)
+            for name in LEGACY_LIBRARY_LOCK_NAMES
+        ]
         self.token = uuid.uuid4().hex
         self.record = {
             "schema_version": 1,
@@ -113,14 +118,22 @@ class LibraryWriterLock:
         }
         self.acquired = False
 
-    def _current(self):
+    @staticmethod
+    def _read(path):
         try:
-            with open(self.path, encoding="utf-8") as handle:
+            with open(path, encoding="utf-8") as handle:
                 return json.load(handle)
         except FileNotFoundError:
             return None
         except (OSError, ValueError):
             return {"device": "an unknown device", "pid": "?"}
+
+    def _current(self):
+        for path in self.paths:
+            current = self._read(path)
+            if current:
+                return current
+        return None
 
     @staticmethod
     def _describe(record):
@@ -137,9 +150,10 @@ class LibraryWriterLock:
                 "Syncthing to become Up to Date, or start this device with --read-only. "
                 "Use --force-library-lock only after confirming the other writer is gone."
                 % self._describe(current))
-        atomic_json(self.path, self.record)
-        current = self._current()
-        if not current or current.get("token") != self.token:
+        for path in self.paths:
+            atomic_json(path, self.record)
+        if any((self._read(path) or {}).get("token") != self.token
+               for path in self.paths):
             raise LibraryLockError("could not acquire the synced library writer lock")
         self.acquired = True
         return self
@@ -147,8 +161,8 @@ class LibraryWriterLock:
     def assert_owned(self):
         if not self.acquired:
             raise LibraryLockError("the synced library writer lock is not held")
-        current = self._current()
-        if not current or current.get("token") != self.token:
+        if any((self._read(path) or {}).get("token") != self.token
+               for path in self.paths):
             self.acquired = False
             raise LibraryLockError(
                 "the synced library writer lock changed; stop writing and resolve the "
@@ -157,12 +171,13 @@ class LibraryWriterLock:
     def release(self):
         if not self.acquired:
             return
-        current = self._current()
-        if current and current.get("token") == self.token:
-            try:
-                os.remove(self.path)
-            except FileNotFoundError:
-                pass
+        for path in self.paths:
+            current = self._read(path)
+            if current and current.get("token") == self.token:
+                try:
+                    os.remove(path)
+                except FileNotFoundError:
+                    pass
         self.acquired = False
 
 
@@ -967,7 +982,7 @@ class LocalLibrary:
 
 def make_handler(library):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "ParallelTextReader/1.0"
+        server_version = "ParallelEditions/1.0"
 
         def log_message(self, fmt, *args):
             return
@@ -1147,7 +1162,7 @@ def make_handler(library):
 
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="Local Parallel Text Reader application")
+    ap = argparse.ArgumentParser(description="Local Parallel Editions application")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--library-root",
@@ -1192,7 +1207,7 @@ def main():
         server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
         url = "http://%s:%d/" % server.server_address
         mode = "read-only" if args.read_only else "writable"
-        print("Parallel Text Reader (%s): %s" % (mode, url), flush=True)
+        print("Parallel Editions (%s): %s" % (mode, url), flush=True)
         if not args.no_open_browser:
             webbrowser.open(url)
         server.serve_forever()

@@ -9,8 +9,9 @@ Create one portable folder on each device. The paths may be different, but the
 Syncthing Folder ID must be the same.
 
 ```text
-TranslationReaderLibrary/
-├── .translation-reader-writer.json  # present while a writable app is open
+ParallelEditionsLibrary/
+├── .parallel-editions-writer.json   # present while a writable app is open
+├── .translation-reader-writer.json # compatibility lock for older app versions
 ├── .stignore
 ├── data/
 │   ├── manifest.json
@@ -33,33 +34,33 @@ rules as every other library mutation.
 
 ## First-device migration
 
-1. Stop Translation Reader on every device.
-2. Create an empty `TranslationReaderLibrary` folder on the first device.
-3. Copy the current `data/` into `TranslationReaderLibrary/data/`.
+1. Stop Parallel Editions on every device.
+2. Create an empty `ParallelEditionsLibrary` folder on the first device.
+3. Copy the current `data/` into `ParallelEditionsLibrary/data/`.
 4. Copy the current app job root (normally `work/app-library/`) into
-   `TranslationReaderLibrary/jobs/`.
+   `ParallelEditionsLibrary/jobs/`.
 5. Copy `config/syncthing.stignore` to
-   `TranslationReaderLibrary/.stignore`.
+   `ParallelEditionsLibrary/.stignore`.
 6. Start the app against the portable root and verify the library before adding
    the folder to other devices.
 
 macOS example, using non-destructive copies:
 
 ```bash
-mkdir -p "$HOME/TranslationReaderLibrary/data" "$HOME/TranslationReaderLibrary/jobs"
-rsync -a data/ "$HOME/TranslationReaderLibrary/data/"
-rsync -a work/app-library/ "$HOME/TranslationReaderLibrary/jobs/"
-cp config/syncthing.stignore "$HOME/TranslationReaderLibrary/.stignore"
+mkdir -p "$HOME/ParallelEditionsLibrary/data" "$HOME/ParallelEditionsLibrary/jobs"
+rsync -a data/ "$HOME/ParallelEditionsLibrary/data/"
+rsync -a work/app-library/ "$HOME/ParallelEditionsLibrary/jobs/"
+cp config/syncthing.stignore "$HOME/ParallelEditionsLibrary/.stignore"
 ```
 
 PowerShell example:
 
 ```powershell
-New-Item -ItemType Directory -Force D:\TranslationReaderLibrary\data
-New-Item -ItemType Directory -Force D:\TranslationReaderLibrary\jobs
-Copy-Item data\* D:\TranslationReaderLibrary\data -Recurse
-Copy-Item work\app-library\* D:\TranslationReaderLibrary\jobs -Recurse
-Copy-Item config\syncthing.stignore D:\TranslationReaderLibrary\.stignore
+New-Item -ItemType Directory -Force D:\ParallelEditionsLibrary\data
+New-Item -ItemType Directory -Force D:\ParallelEditionsLibrary\jobs
+Copy-Item data\* D:\ParallelEditionsLibrary\data -Recurse
+Copy-Item work\app-library\* D:\ParallelEditionsLibrary\jobs -Recurse
+Copy-Item config\syncthing.stignore D:\ParallelEditionsLibrary\.stignore
 ```
 
 If the app was previously started with a custom `--job-root`, copy that directory
@@ -68,7 +69,7 @@ initial setup; seed the first device, then let Syncthing populate the others.
 
 ## Syncthing settings
 
-On the first device, add `TranslationReaderLibrary` as a folder and share it with
+On the first device, add `ParallelEditionsLibrary` as a folder and share it with
 the other device IDs. Accept the folder on each other device using an empty local
 directory.
 
@@ -96,19 +97,19 @@ Writable mode acquires the synchronized library lock:
 
 ```bash
 .venv/bin/python tools/app.py \
-  --library-root "$HOME/TranslationReaderLibrary"
+  --library-root "$HOME/ParallelEditionsLibrary"
 ```
 
 ```powershell
 .venv\Scripts\python.exe tools\app.py `
-  --library-root "D:\TranslationReaderLibrary"
+  --library-root "D:\ParallelEditionsLibrary"
 ```
 
 Other devices may serve the same synchronized library without changing it:
 
 ```bash
 .venv/bin/python tools/app.py \
-  --library-root "$HOME/TranslationReaderLibrary" \
+  --library-root "$HOME/ParallelEditionsLibrary" \
   --read-only
 ```
 
@@ -119,9 +120,12 @@ writer lock.
 
 Before changing the writer device:
 
-1. Stop the writable Translation Reader process.
+1. Stop the writable Parallel Editions process.
 2. Wait until Syncthing reports **Up to Date** on both devices. This propagates
-   the deletion of `.translation-reader-writer.json` and all book changes.
+   the deletion of both writer-lock files and all book changes. Parallel Editions
+   writes `.parallel-editions-writer.json` plus the legacy
+   `.translation-reader-writer.json` so older app versions also reject a second
+   writer during the rename transition.
 3. Pull the same application revision from Git on the new writer.
 4. Start writable mode on the new writer.
 
@@ -131,7 +135,7 @@ over explicitly:
 
 ```bash
 .venv/bin/python tools/app.py \
-  --library-root "$HOME/TranslationReaderLibrary" \
+  --library-root "$HOME/ParallelEditionsLibrary" \
   --force-library-lock
 ```
 
