@@ -407,8 +407,13 @@ class SupabaseContentLibrary:
 
     def link_identity_url(self, token, provider, redirect_to, code_challenge):
         authorize_url = self.oauth_url(provider, redirect_to, code_challenge)
-        path = "/auth/v1/user/identities/authorize?" + authorize_url.split("?", 1)[1]
-        result = self._json(self._request("GET", path, token)) or {}
+        query = authorize_url.split("?", 1)[1] + "&skip_http_redirect=true"
+        path = "/auth/v1/user/identities/authorize?" + query
+        try:
+            result = self._json(self._request("GET", path, token)) or {}
+        except (TypeError, ValueError, json.JSONDecodeError) as exc:
+            raise CloudLibraryError(
+                "the identity provider did not return a sign-in URL") from exc
         url = result.get("url")
         if not isinstance(url, str) or not url.startswith("https://"):
             raise CloudLibraryError("the identity provider did not return a sign-in URL")

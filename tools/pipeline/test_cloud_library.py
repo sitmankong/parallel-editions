@@ -288,8 +288,30 @@ class CloudIdentityTests(unittest.TestCase):
         self.assertEqual(parsed.path, "/auth/v1/user/identities/authorize")
         self.assertEqual(query["provider"], ["google"])
         self.assertEqual(query["flow_type"], ["pkce"])
+        self.assertEqual(query["skip_http_redirect"], ["true"])
         self.assertEqual(request.get_header("Authorization"),
                          "Bearer user-access-token")
+
+    def test_link_identity_rejects_a_non_json_provider_response(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               return_value=Response(b"<html>provider</html>")):
+            with self.assertRaisesRegex(
+                    cloud_library.CloudLibraryError,
+                    "identity provider did not return a sign-in URL"):
+                client.link_identity_url(
+                    "user-access-token", "facebook",
+                    "http://127.0.0.1:8765/auth/callback", "c" * 43)
 
 
 if __name__ == "__main__":
