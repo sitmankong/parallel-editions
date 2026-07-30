@@ -9,6 +9,13 @@ $ErrorActionPreference = "Stop"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Push-Location $Root
 try {
+    if ($Target -eq "aligner" -or $Target -eq "full") {
+        $BertalignCore = Join-Path $Root "tools\vendor\bertalign\bertalign\corelib.py"
+        if (-not (Test-Path -LiteralPath $BertalignCore)) {
+            throw "Bertalign submodule is missing. Run: git submodule update --init --recursive"
+        }
+    }
+
     & $Python packaging\stage_assets.py
     if ($LASTEXITCODE -ne 0) { throw "Asset staging failed" }
 
@@ -23,6 +30,7 @@ try {
 
     if (-not $InnoCompiler) {
         $Candidates = @(
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
             "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
             "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
         )

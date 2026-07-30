@@ -86,4 +86,4 @@ window_beads = [([i], [i]) for i in range(5)]
 assert refine.build_windows(
     window_beads, [0.9, 0.2, 0.9, 0.3, 0.9], loose_below=0.55) == [(0, 4)]
 
-print("\nall refine defence tests passed ✓")
+print("\nall refine defence tests passed")

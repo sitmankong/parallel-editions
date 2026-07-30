@@ -91,16 +91,31 @@ From an Alignment build environment:
 packaging\windows\build.ps1 -Target aligner -Python .venv-aligner-build\Scripts\python.exe
 ```
 
+Alignment and full builds require the Bertalign Git submodule. If the checkout
+was not cloned recursively, initialize it first:
+
+```powershell
+git submodule update --init --recursive
+```
+
 `-Target full` builds both folders and lets the Inno Setup script offer the
 Alignment Engine as an optional installer component. If Inno Setup 6 is present,
 the script creates a per-user installer under `dist\installer`; otherwise it
 leaves the PyInstaller folders under `dist\`.
 
+Smoke-test a generated installer, including silent install, launch, sidecar
+discovery and uninstall:
+
+```powershell
+packaging\windows\smoke_installer.ps1 -Installer dist\installer\*.exe -IncludeAligner
+```
+
 Release executables and the installer must be Authenticode-signed after the build.
 
-The `Package Core` GitHub Actions workflow produces unsigned Windows and macOS
-smoke artifacts on version tags or manual dispatch. Treat those artifacts as
-build validation until a signing job with protected release credentials is added.
+The `Package Desktop` GitHub Actions workflow produces unsigned Windows and
+macOS smoke artifacts on version tags or manual dispatch. Treat those artifacts
+as build validation until a signing job with protected release credentials is
+added.
 
 ## Runtime storage
 

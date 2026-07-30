@@ -38,6 +38,15 @@ def configure_model_cache():
 configure_model_cache()
 
 
+def configure_console_io():
+    """Keep Windows console output from crashing on unencodable book text."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(errors="backslashreplace")
+
+
 def capabilities():
     import torch
 
@@ -62,6 +71,7 @@ def capabilities():
 
 
 def main(argv=None):
+    configure_console_io()
     argv = list(sys.argv[1:] if argv is None else argv)
     probe = argparse.ArgumentParser(add_help=False)
     probe.add_argument("--capabilities", action="store_true")

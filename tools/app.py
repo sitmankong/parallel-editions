@@ -8,8 +8,10 @@ import importlib.util
 import io
 import json
 import mimetypes
+import ntpath
 import os
 import platform
+import posixpath
 import re
 import shutil
 import socket
@@ -70,14 +72,15 @@ def user_data_root(system=None, environ=None, home=None):
     """Return the writable per-user application directory for packaged builds."""
     system = system or platform.system()
     environ = environ or os.environ
-    home = os.path.abspath(os.path.expanduser(home or "~"))
     if system == "Windows":
+        home = ntpath.abspath(ntpath.expanduser(home or "~"))
         base = environ.get("LOCALAPPDATA") or environ.get("APPDATA")
-        return os.path.join(base or home, APP_NAME)
+        return ntpath.join(base or home, APP_NAME)
+    home = posixpath.abspath(posixpath.expanduser(home or "~"))
     if system == "Darwin":
-        return os.path.join(home, "Library", "Application Support", APP_NAME)
-    base = environ.get("XDG_DATA_HOME") or os.path.join(home, ".local", "share")
-    return os.path.join(base, "parallel-editions")
+        return posixpath.join(home, "Library", "Application Support", APP_NAME)
+    base = environ.get("XDG_DATA_HOME") or posixpath.join(home, ".local", "share")
+    return posixpath.join(base, "parallel-editions")
 
 
 def seed_packaged_reader_data(destination, source=PACKAGED_READER_DATA):
