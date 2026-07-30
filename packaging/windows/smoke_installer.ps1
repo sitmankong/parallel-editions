@@ -77,6 +77,17 @@ try {
     if ([bool]$Config.alignment.available -ne [bool]$IncludeAligner) {
         throw "Core Alignment Engine discovery does not match installed components"
     }
+    $CloudConfigPath = Join-Path $InstallDir "_internal\resources\cloud-config.json"
+    if ((Test-Path -LiteralPath $CloudConfigPath) -and -not [bool]$Config.cloud.enabled) {
+        throw "Installed Core did not load its packaged cloud configuration"
+    }
+    if ([bool]$Config.cloud.enabled) {
+        $Providers = Invoke-RestMethod -UseBasicParsing `
+            -Uri "http://127.0.0.1:$Port/api/cloud/auth/providers" -TimeoutSec 5
+        if ($null -eq $Providers.providers.google -or $null -eq $Providers.providers.facebook) {
+            throw "Installed Core social-provider probe failed"
+        }
+    }
 } finally {
     if ($CoreProcess -and -not $CoreProcess.HasExited) {
         Stop-Process -Id $CoreProcess.Id -ErrorAction SilentlyContinue

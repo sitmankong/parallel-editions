@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+env:
+  PARALLEL_EDITIONS_SUPABASE_URL: ${{ vars.PARALLEL_EDITIONS_SUPABASE_URL }}
+  PARALLEL_EDITIONS_SUPABASE_KEY: ${{ vars.PARALLEL_EDITIONS_SUPABASE_KEY }}
+  PARALLEL_EDITIONS_CLOUD_BUCKET: parallel-editions
+
 jobs:
   macos-core:
     runs-on: macos-latest

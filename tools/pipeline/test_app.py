@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """Offline tests for the local Library application boundary."""
 import io
+import http.client
 import json
 import ntpath
 import os
 import sys
 import tempfile
+import threading
 import unittest
 import zipfile
 from pathlib import Path
@@ -242,6 +244,46 @@ class AppTest(unittest.TestCase):
         self.assertEqual(progress["stage"], "Aligning chapter 7 of 22")
         self.assertEqual(progress["current"], 7)
         self.assertGreater(progress["percent"], 30)
+
+    def test_local_environment_loads_only_allowlisted_missing_values(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, ".env.local")
+            Path(path).write_text(
+                "# local cloud settings\n"
+                "PARALLEL_EDITIONS_SUPABASE_URL=https://example.supabase.co\n"
+                "PARALLEL_EDITIONS_SUPABASE_KEY='file-key'\n"
+                "PATH=must-not-change\n",
+                encoding="utf-8")
+            environ = {"PARALLEL_EDITIONS_SUPABASE_KEY": "process-key",
+                       "PATH": "original"}
+
+            loaded = app_mod.load_local_environment([path], environ)
+
+            self.assertEqual(loaded, {
+                "PARALLEL_EDITIONS_SUPABASE_URL": "https://example.supabase.co"})
+            self.assertEqual(environ["PARALLEL_EDITIONS_SUPABASE_KEY"], "process-key")
+            self.assertEqual(environ["PATH"], "original")
+
+    def test_packaged_cloud_config_loads_only_public_client_settings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "cloud-config.json")
+            Path(path).write_text(json.dumps({
+                "url": "https://example.supabase.co",
+                "publishable_key": "sb_publishable_example",
+                "bucket": "parallel-editions",
+                "service_role": "must-not-load",
+            }), encoding="utf-8")
+            environ = {"PATH": "original"}
+
+            loaded = app_mod.load_packaged_cloud_config(path, environ)
+
+            self.assertEqual(loaded, {
+                "PARALLEL_EDITIONS_SUPABASE_URL": "https://example.supabase.co",
+                "PARALLEL_EDITIONS_SUPABASE_KEY": "sb_publishable_example",
+                "PARALLEL_EDITIONS_CLOUD_BUCKET": "parallel-editions",
+            })
+            self.assertNotIn("service_role", environ)
+            self.assertEqual(environ["PATH"], "original")
 
     def test_multipart_parser_separates_fields_and_files(self):
         boundary = "parallel-boundary"
@@ -530,6 +572,136 @@ class AppTest(unittest.TestCase):
 
             with open(ledger_path, encoding="utf-8") as handle:
                 self.assertEqual(json.load(handle), saved_ledger)
+
+    def test_remove_cloud_download_keeps_cloud_catalog_semantics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data_dir = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
+            library = app_mod.LocalLibrary(root, data_dir)
+            book_id = "downloaded-book"
+            library.store.save({
+                "schema_version": 1, "id": book_id, "title": "Downloaded",
+                "status": "ready", "created_at": app_mod.utc_now(),
+                "progress": {}, "log": [],
+                "cloud": {"downloaded": True, "version": "a" * 64},
+            })
+            os.makedirs(os.path.join(data_dir, book_id), exist_ok=True)
+            Path(data_dir, book_id, "chapter.json").write_text("{}", encoding="utf-8")
+            emit.upsert_book_manifest(
+                book_id, "Downloaded", "English", "Chinese",
+                [{"id": "chapter", "title": "Chapter",
+                  "file": book_id + "/chapter.json"}], data_dir)
+
+            self.assertEqual(library.remove_cloud_download(book_id),
+                             {"removed_download": book_id})
+            self.assertFalse(os.path.exists(os.path.join(root, book_id)))
+            self.assertFalse(os.path.exists(os.path.join(data_dir, book_id)))
+            with open(library.manifest_path, encoding="utf-8") as handle:
+                self.assertFalse(any(item["id"] == book_id
+                                     for item in json.load(handle)["books"]))
+
+    def test_remove_cloud_download_refuses_locally_created_book(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"))
+            library.store.save({
+                "schema_version": 1, "id": "local-book", "title": "Local",
+                "status": "ready", "created_at": app_mod.utc_now(),
+                "progress": {}, "log": [], "cloud": {"downloaded": False},
+            })
+            with self.assertRaisesRegex(ValueError, "created locally"):
+                library.remove_cloud_download("local-book")
+
+    def test_cloud_account_sanitizes_identities_and_caches_validation(self):
+        class Cloud:
+            def __init__(self):
+                self.calls = 0
+
+            def user(self, token):
+                self.calls += 1
+                self.assert_token = token
+                return {
+                    "id": "account-id", "email": "reader@example.com",
+                    "created_at": "2026-07-30T10:00:00Z",
+                    "last_sign_in_at": "2026-07-31T10:00:00Z",
+                    "identities": [{
+                        "identity_id": "google-id", "provider": "google",
+                        "created_at": "2026-07-30T10:00:00Z",
+                        "identity_data": {
+                            "email": "reader@gmail.com", "avatar_url": "private",
+                        },
+                    }],
+                }
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cloud = Cloud()
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"), cloud=cloud)
+            first = library.cloud_account("access-token")
+            second = library.cloud_account("access-token")
+
+        self.assertEqual(cloud.calls, 1)
+        self.assertEqual(cloud.assert_token, "access-token")
+        self.assertEqual(first, second)
+        self.assertEqual(first["identities"], [{
+            "id": "google-id", "provider": "google",
+            "email": "reader@gmail.com",
+            "created_at": "2026-07-30T10:00:00Z",
+            "last_sign_in_at": None,
+        }])
+        self.assertNotIn("avatar_url", first["identities"][0])
+
+    def test_http_handler_requires_login_for_library_and_reader(self):
+        class Cloud:
+            def user(self, token):
+                if token != "valid-token":
+                    raise app_mod.cloud_library.CloudAuthError("sign in to continue")
+                return {"id": "account-id", "email": "reader@example.com",
+                        "identities": []}
+
+            def auth_providers(self):
+                return {"google": True, "facebook": False}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"), cloud=Cloud())
+            server = app_mod.ThreadingHTTPServer(
+                ("127.0.0.1", 0), app_mod.make_handler(library))
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                connection = http.client.HTTPConnection(
+                    "127.0.0.1", server.server_address[1], timeout=5)
+                connection.request("GET", "/api/config")
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                response.read()
+                connection.request("GET", "/api/books")
+                response = connection.getresponse()
+                self.assertEqual(response.status, 401)
+                response.read()
+                connection.request("GET", "/reader")
+                response = connection.getresponse()
+                self.assertEqual(response.status, 401)
+                response.read()
+                connection.request("GET", "/api/account", headers={
+                    "Authorization": "Bearer valid-token",
+                })
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                self.assertIn("pe_access=valid-token", response.getheader("Set-Cookie"))
+                self.assertEqual(json.loads(response.read())["account"]["id"],
+                                 "account-id")
+                connection.request("GET", "/reader", headers={
+                    "Cookie": "pe_access=valid-token",
+                })
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                response.read()
+                connection.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
 
 
 if __name__ == "__main__":

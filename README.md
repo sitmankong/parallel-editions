@@ -86,6 +86,22 @@ synchronized writer lock prevents the normal case of two devices modifying the
 library at once; secondary devices can use `--read-only`. See the complete
 [Syncthing setup and migration guide](docs/syncthing.md).
 
+## Cloud Content Library
+
+The optional Cloud Content Library provides a Kindle-style alternative to
+folder replication. A finished bilingual publication is uploaded once as an
+immutable reader package; signed-in devices see its catalog entry and download
+the content only when requested. Downloaded books remain available offline,
+while reading position, appearance and alignment-review decisions synchronize
+as small records.
+
+Original EPUBs, normalization output, model artifacts and alignment logs are
+not uploaded. Existing local-only and Syncthing modes continue to work when no
+cloud provider is configured. The first provider uses Supabase Auth, Postgres
+and private Storage with per-user Row Level Security. Setup, SQL migration,
+package boundaries and Free-plan notes are documented in the
+[Cloud Content Library guide](docs/cloud-content-library.md).
+
 The reading view uses the calibre-normalized OEB publication as its source of
 truth. It walks the complete OPF spine on both sides, renders the original XHTML
 (including images, headings, notes and edition-only pages), and adds sentence

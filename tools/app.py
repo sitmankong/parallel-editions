@@ -25,6 +25,7 @@ import zipfile
 from datetime import datetime, timezone
 from email import policy
 from email.parser import BytesParser
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -38,11 +39,13 @@ RESOURCE_ROOT = os.path.join(getattr(sys, "_MEIPASS", PROJECT), "resources") if 
 PIPELINE_DIR = os.path.join(PROJECT, "tools", "pipeline")
 PACKAGED_DEMO_JOB_ROOT = os.path.join(RESOURCE_ROOT, "demo", "library", "jobs")
 PACKAGED_READER_DATA = os.path.join(RESOURCE_ROOT, "data")
+PACKAGED_CLOUD_CONFIG = os.path.join(RESOURCE_ROOT, "cloud-config.json")
 sys.path.insert(0, PIPELINE_DIR)
 
 import ingest  # noqa: E402
 import emit  # noqa: E402
 import pairing  # noqa: E402
+import cloud_library  # noqa: E402
 
 
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
@@ -52,6 +55,11 @@ LANGUAGES = [
     {"code": "en", "label": "English"},
     {"code": "zh", "label": "中文"},
 ]
+LOCAL_ENV_KEYS = {
+    "PARALLEL_EDITIONS_SUPABASE_URL",
+    "PARALLEL_EDITIONS_SUPABASE_KEY",
+    "PARALLEL_EDITIONS_CLOUD_BUCKET",
+}
 LIBRARY_LOCK_NAME = ".parallel-editions-writer.json"
 LEGACY_LIBRARY_LOCK_NAMES = (".translation-reader-writer.json",)
 
@@ -130,6 +138,61 @@ def alignment_engine_command(explicit=None, frozen=FROZEN):
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def load_local_environment(paths=None, environ=None):
+    """Load allowlisted cloud settings for source-tree development only.
+
+    Existing process variables always win. This intentionally is not a general
+    dotenv implementation: arbitrary keys, interpolation and shell syntax are
+    ignored so a project file cannot modify unrelated process behavior.
+    """
+    environ = environ if environ is not None else os.environ
+    paths = list(paths or [os.path.join(PROJECT, ".env.local"),
+                           os.path.join(PROJECT, ".env")])
+    loaded = {}
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8-sig") as handle:
+                lines = handle.readlines()
+        except FileNotFoundError:
+            continue
+        for raw in lines:
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = (item.strip() for item in line.split("=", 1))
+            if key not in LOCAL_ENV_KEYS or key in environ:
+                continue
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            environ[key] = value
+            loaded[key] = value
+    return loaded
+
+
+def load_packaged_cloud_config(path=PACKAGED_CLOUD_CONFIG, environ=None):
+    """Load the public Supabase client settings embedded by the release build."""
+    environ = environ if environ is not None else os.environ
+    try:
+        with open(path, encoding="utf-8-sig") as handle:
+            config = json.load(handle)
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError) as exc:
+        raise ValueError("packaged cloud configuration is invalid") from exc
+    mapping = {
+        "url": "PARALLEL_EDITIONS_SUPABASE_URL",
+        "publishable_key": "PARALLEL_EDITIONS_SUPABASE_KEY",
+        "bucket": "PARALLEL_EDITIONS_CLOUD_BUCKET",
+    }
+    loaded = {}
+    for config_key, environment_key in mapping.items():
+        value = config.get(config_key)
+        if value and environment_key not in environ:
+            environ[environment_key] = str(value)
+            loaded[environment_key] = str(value)
+    return loaded
 
 
 def slug(value):
@@ -350,7 +413,8 @@ class LocalLibrary:
     def __init__(self, job_root, data_dir, calibre=None, device=None,
                  ollama_model="qwen3.5:9b", read_only=False, writer_lock=None,
                  alignment_command=None, enable_refinement=False,
-                 demo_job_root=PACKAGED_DEMO_JOB_ROOT):
+                 demo_job_root=PACKAGED_DEMO_JOB_ROOT, cloud=None,
+                 cloud_cache_root=None):
         self.store = JobStore(job_root, create=not read_only)
         self.demo_store = (JobStore(demo_job_root, create=False)
                            if demo_job_root and os.path.isdir(demo_job_root) else None)
@@ -376,6 +440,12 @@ class LocalLibrary:
         self._reviews_lock = threading.RLock()
         self.read_only = read_only
         self.writer_lock = writer_lock
+        self.cloud = cloud
+        self._cloud_user_cache = {}
+        self._cloud_user_cache_lock = threading.Lock()
+        self.content_packages = cloud_library.ContentPackage(
+            self.store.root, self.data_dir,
+            cloud_cache_root or os.path.join(self.store.root, ".cloud-cache"))
         if not self.read_only:
             self._recover_interrupted_jobs()
 
@@ -452,6 +522,137 @@ class LocalLibrary:
             except (OSError, ValueError):
                 pass
         return jobs
+
+    @property
+    def cloud_enabled(self):
+        return self.cloud is not None
+
+    def _cloud_required(self):
+        if not self.cloud:
+            raise cloud_library.CloudLibraryError(
+                "cloud library is not configured on this installation")
+        return self.cloud
+
+    def cloud_books(self, token):
+        return self._cloud_required().books(token)
+
+    def cloud_user(self, token):
+        cache_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        now = time.monotonic()
+        with self._cloud_user_cache_lock:
+            cached = self._cloud_user_cache.get(cache_key)
+            if cached and now - cached[0] < 30:
+                return cached[1]
+        user = self._cloud_required().user(token)
+        with self._cloud_user_cache_lock:
+            if len(self._cloud_user_cache) >= 32:
+                oldest = min(self._cloud_user_cache,
+                             key=lambda key: self._cloud_user_cache[key][0])
+                self._cloud_user_cache.pop(oldest, None)
+            self._cloud_user_cache[cache_key] = (now, user)
+        return user
+
+    def cloud_account(self, token):
+        user = self.cloud_user(token)
+        identities = []
+        for identity in user.get("identities") or []:
+            data = identity.get("identity_data") or {}
+            identities.append({
+                "id": identity.get("identity_id") or identity.get("id"),
+                "provider": identity.get("provider"),
+                "email": data.get("email"),
+                "created_at": identity.get("created_at"),
+                "last_sign_in_at": identity.get("last_sign_in_at"),
+            })
+        return {
+            "id": user.get("id"),
+            "email": user.get("email"),
+            "created_at": user.get("created_at"),
+            "last_sign_in_at": user.get("last_sign_in_at"),
+            "identities": identities,
+        }
+
+    def publish_cloud_book(self, book_id, token):
+        self.require_writable()
+        state = self.store.get(book_id)
+        package = self.content_packages.build(state, self._manifest_book(book_id))
+        record = self._cloud_required().publish(token, package)
+        self.store.update(book_id, cloud={
+            "version": record["current_version"],
+            "object_path": record["object_path"],
+            "size_bytes": record["size_bytes"],
+            "downloaded": False,
+        })
+        return {"book": record, "local": self.detail(book_id)}
+
+    def _install_manifest_book(self, manifest_book):
+        with open(self.manifest_path, encoding="utf-8-sig") as handle:
+            manifest = json.load(handle)
+        books = manifest.setdefault("books", [])
+        for index, item in enumerate(books):
+            if item.get("id") == manifest_book.get("id"):
+                books[index] = manifest_book
+                break
+        else:
+            books.append(manifest_book)
+        atomic_json(self.manifest_path, manifest)
+
+    def download_cloud_book(self, book_id, token):
+        self.require_writable()
+        client = self._cloud_required()
+        record = client.book(token, book_id)
+        version = record["current_version"]
+        destination = os.path.join(
+            self.content_packages.cache_root, "downloads", version + ".pebook")
+        if not os.path.isfile(destination):
+            client.download(token, record, destination)
+        metadata = self.content_packages.install(destination, version, atomic_json)
+        self._install_manifest_book(metadata["manifest_book"])
+        state = self.store.get(book_id)
+        cloud = dict(state.get("cloud", {}), version=version,
+                     object_path=record["object_path"],
+                     size_bytes=record["size_bytes"], downloaded=True)
+        self.store.update(book_id, cloud=cloud)
+        with self._reader_cache_lock:
+            self._reader_cache.pop(book_id, None)
+        return self.detail(book_id)
+
+    def remove_cloud_download(self, book_id):
+        self.require_writable()
+        state = self.store.get(book_id)
+        cloud = state.get("cloud", {})
+        if not cloud.get("downloaded"):
+            raise ValueError("this book was created locally and cannot be removed as a download")
+        job_dir = os.path.abspath(self.store.directory(book_id))
+        data_dir = os.path.abspath(os.path.join(self.data_dir, book_id))
+        if os.path.commonpath([job_dir, self.store.root]) != self.store.root:
+            raise ValueError("invalid downloaded job directory")
+        if os.path.commonpath([data_dir, self.data_dir]) != self.data_dir:
+            raise ValueError("invalid downloaded reader directory")
+        with open(self.manifest_path, encoding="utf-8-sig") as handle:
+            manifest = json.load(handle)
+        manifest["books"] = [item for item in manifest.get("books", [])
+                             if item.get("id") != book_id]
+        atomic_json(self.manifest_path, manifest)
+        shutil.rmtree(job_dir)
+        shutil.rmtree(data_dir, ignore_errors=True)
+        version = cloud.get("version")
+        if version and re.fullmatch(r"[a-f0-9]{64}", version):
+            try:
+                os.remove(os.path.join(
+                    self.content_packages.cache_root, "downloads", version + ".pebook"))
+            except FileNotFoundError:
+                pass
+        with self._reader_cache_lock:
+            self._reader_cache.pop(book_id, None)
+        return {"removed_download": book_id}
+
+    def cloud_reader_state(self, book_id, token):
+        return self._cloud_required().state(token, book_id)
+
+    def save_cloud_reader_state(self, book_id, token, state_key, value, device_id):
+        return self._cloud_required().save_state(
+            token, book_id, state_key, value, device_id)
 
     def create_book(self, title, source_language, translation_language,
                     source_file, translation_file):
@@ -1097,9 +1298,9 @@ def make_handler(library):
             self.end_headers()
             self.wfile.write(data)
 
-        def _json(self, status, payload):
+        def _json(self, status, payload, headers=None):
             self._send(status, json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-                       "application/json; charset=utf-8")
+                       "application/json; charset=utf-8", headers=headers)
 
         def _body(self, maximum=2 * 1024 * 1024):
             length = int(self.headers.get("Content-Length", "0"))
@@ -1109,6 +1310,37 @@ def make_handler(library):
 
         def _request_json(self):
             return json.loads(self._body().decode("utf-8"))
+
+        def _bearer(self):
+            value = self.headers.get("Authorization", "")
+            if value.startswith("Bearer ") and value[7:].strip():
+                return value[7:].strip()
+            cookie = SimpleCookie()
+            try:
+                cookie.load(self.headers.get("Cookie", ""))
+                token = cookie.get("pe_access")
+                if token and token.value:
+                    return token.value
+            except CookieError:
+                pass
+            raise cloud_library.CloudAuthError("sign in to continue")
+
+        def _require_user(self):
+            token = self._bearer()
+            return token, library.cloud_user(token)
+
+        @staticmethod
+        def _session_cookie(result):
+            token = result.get("access_token") if isinstance(result, dict) else None
+            if not token:
+                return None
+            maximum = max(60, min(int(result.get("expires_in") or 3600), 86400))
+            return ("pe_access=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d"
+                    % (token, maximum))
+
+        @staticmethod
+        def _clear_session_cookie():
+            return "pe_access=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0"
 
         def _static(self, path):
             routes = {"/": "app.html", "/app.html": "app.html",
@@ -1157,6 +1389,12 @@ def make_handler(library):
             parsed = urlparse(self.path)
             path = parsed.path
             try:
+                public_paths = {"/", "/app.html", "/auth/callback", "/api/config",
+                                "/api/cloud/auth/providers"}
+                if ((path.startswith("/api/") and path not in public_paths)
+                        or path in {"/reader", "/reader.html"}
+                        or path.startswith("/data/")):
+                    self._require_user()
                 if path == "/api/config":
                     self._json(200, {"languages": LANGUAGES,
                                      "supported_pair": list(SUPPORTED_PAIR),
@@ -1165,10 +1403,29 @@ def make_handler(library):
                                      "alignment": {
                                          "available": bool(library.alignment_command),
                                          "refinement": library.enable_refinement,
+                                     },
+                                     "cloud": {
+                                         "enabled": library.cloud_enabled,
+                                         "provider": "supabase" if library.cloud_enabled else None,
                                      }})
+                elif path == "/api/cloud/auth/providers":
+                    self._json(200, {"providers":
+                                     library._cloud_required().auth_providers()})
+                elif path == "/api/account":
+                    token = self._bearer()
+                    self._json(200, {"account": library.cloud_account(token)}, headers={
+                        "Set-Cookie": "pe_access=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=3600"
+                                      % token,
+                    })
                 elif path == "/api/books":
                     self._json(200, {"books": library.list_books(),
                                      "read_only": library.read_only})
+                elif path == "/api/cloud/books":
+                    self._json(200, {"books": library.cloud_books(self._bearer())})
+                elif (match := re.fullmatch(
+                        r"/api/cloud/books/([a-z0-9][a-z0-9-]*)/state", path)):
+                    self._json(200, {"state": library.cloud_reader_state(
+                        match.group(1), self._bearer())})
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/publication", path):
                     book_id = path.split("/")[3]
                     self._json(200, library.publication(book_id))
@@ -1186,6 +1443,8 @@ def make_handler(library):
                     self._oeb(*match.groups())
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*", path):
                     self._json(200, library.detail(path.rsplit("/", 1)[-1]))
+                elif path == "/auth/callback":
+                    self._static("/")
                 else:
                     self._static(path)
             except KeyError:
@@ -1194,12 +1453,72 @@ def make_handler(library):
                 self._json(404, {"error": "publication resource not found"})
             except ValueError as exc:
                 self._json(400, {"error": str(exc)})
+            except cloud_library.CloudAuthError as exc:
+                self._json(401, {"error": str(exc)})
+            except cloud_library.CloudLibraryError as exc:
+                self._json(400, {"error": str(exc)})
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 
         def do_POST(self):
             path = urlparse(self.path).path
             try:
+                if path == "/api/cloud/auth/sign-out":
+                    self._json(200, {"signed_out": True}, headers={
+                        "Set-Cookie": self._clear_session_cookie(),
+                    })
+                    return
+                if path in {"/api/cloud/auth/sign-in", "/api/cloud/auth/sign-up",
+                            "/api/cloud/auth/refresh", "/api/cloud/auth/oauth-url",
+                            "/api/cloud/auth/exchange"}:
+                    client = library._cloud_required()
+                    payload = self._request_json()
+                    if path.endswith("sign-in"):
+                        result = client.sign_in(payload.get("email"), payload.get("password"))
+                    elif path.endswith("sign-up"):
+                        result = client.sign_up(payload.get("email"), payload.get("password"))
+                    elif path.endswith("oauth-url"):
+                        port = self.server.server_address[1]
+                        redirect_to = "http://127.0.0.1:%d/auth/callback" % port
+                        result = {"url": client.oauth_url(
+                            payload.get("provider"), redirect_to,
+                            payload.get("code_challenge"))}
+                    elif path.endswith("exchange"):
+                        result = client.exchange_code(
+                            payload.get("code"), payload.get("code_verifier"))
+                    else:
+                        result = client.refresh(payload.get("refresh_token"))
+                    headers = {}
+                    session_cookie = self._session_cookie(result)
+                    if session_cookie:
+                        headers["Set-Cookie"] = session_cookie
+                    self._json(200, result, headers=headers)
+                    return
+                self._require_user()
+                if path == "/api/cloud/auth/link-url":
+                    client = library._cloud_required()
+                    payload = self._request_json()
+                    port = self.server.server_address[1]
+                    redirect_to = "http://127.0.0.1:%d/auth/callback" % port
+                    self._json(200, {"url": client.link_identity_url(
+                        self._bearer(), payload.get("provider"), redirect_to,
+                        payload.get("code_challenge"))})
+                    return
+                cloud_action = re.fullmatch(
+                    r"/api/cloud/books/([a-z0-9][a-z0-9-]*)/(publish|download|state)", path)
+                if cloud_action:
+                    book_id, action = cloud_action.groups()
+                    token = self._bearer()
+                    if action == "publish":
+                        self._json(200, library.publish_cloud_book(book_id, token))
+                    elif action == "download":
+                        self._json(200, library.download_cloud_book(book_id, token))
+                    else:
+                        payload = self._request_json()
+                        self._json(200, library.save_cloud_reader_state(
+                            book_id, token, payload.get("state_key"),
+                            payload.get("value"), payload.get("device_id")))
+                    return
                 if path == "/api/books":
                     body = self._body(MAX_UPLOAD_BYTES)
                     fields, files = parse_multipart(self.headers.get("Content-Type", ""), body)
@@ -1241,12 +1560,22 @@ def make_handler(library):
                 self._json(503, {"error": str(exc)})
             except (ValueError, TypeError, json.JSONDecodeError) as exc:
                 self._json(400, {"error": str(exc)})
+            except cloud_library.CloudAuthError as exc:
+                self._json(401, {"error": str(exc)})
+            except cloud_library.CloudLibraryError as exc:
+                self._json(400, {"error": str(exc)})
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 
         def do_DELETE(self):
             path = urlparse(self.path).path
             try:
+                self._require_user()
+                cloud_download = re.fullmatch(
+                    r"/api/cloud/books/([a-z0-9][a-z0-9-]*)/download", path)
+                if cloud_download:
+                    self._json(200, library.remove_cloud_download(cloud_download.group(1)))
+                    return
                 match = re.fullmatch(r"/api/books/([a-z0-9][a-z0-9-]*)", path)
                 if not match:
                     self._json(404, {"error": "endpoint not found"})
@@ -1260,6 +1589,10 @@ def make_handler(library):
                 self._json(409, {"error": str(exc)})
             except ValueError as exc:
                 self._json(400, {"error": str(exc)})
+            except cloud_library.CloudAuthError as exc:
+                self._json(401, {"error": str(exc)})
+            except cloud_library.CloudLibraryError as exc:
+                self._json(400, {"error": str(exc)})
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 
@@ -1267,6 +1600,10 @@ def make_handler(library):
 
 
 def parse_args(argv=None):
+    if FROZEN:
+        load_packaged_cloud_config()
+    else:
+        load_local_environment()
     ap = argparse.ArgumentParser(description="Local Parallel Editions application")
     ap.add_argument("--version", action="version", version="%(prog)s " + APP_VERSION)
     ap.add_argument("--host", default="127.0.0.1")
@@ -1282,6 +1619,13 @@ def parse_args(argv=None):
                     help="optional Alignment Engine executable; omitted in Core-only installs")
     ap.add_argument("--enable-refinement", action="store_true",
                     help="enable optional Ollama refinement after Bertalign")
+    ap.add_argument("--supabase-url", default=os.environ.get("PARALLEL_EDITIONS_SUPABASE_URL"),
+                    help="Supabase project URL for the optional cloud content library")
+    ap.add_argument("--supabase-key", default=os.environ.get("PARALLEL_EDITIONS_SUPABASE_KEY"),
+                    help="Supabase publishable/anon key (never use a service-role key)")
+    ap.add_argument("--cloud-bucket", default=os.environ.get(
+        "PARALLEL_EDITIONS_CLOUD_BUCKET", cloud_library.DEFAULT_BUCKET))
+    ap.add_argument("--cloud-cache", help="local cache for immutable cloud book packages")
     ap.add_argument("--read-only", action="store_true",
                     help="serve a synced library without permitting imports or alignment changes")
     ap.add_argument("--force-library-lock", action="store_true",
@@ -1309,6 +1653,17 @@ def parse_args(argv=None):
         if FROZEN:
             seed_packaged_reader_data(args.data_dir)
     args.alignment_command = alignment_engine_command(args.alignment_engine)
+    if bool(args.supabase_url) != bool(args.supabase_key):
+        ap.error("--supabase-url and --supabase-key must be configured together")
+    if args.cloud_cache:
+        args.cloud_cache = os.path.abspath(os.path.expanduser(args.cloud_cache))
+    elif FROZEN:
+        args.cloud_cache = os.path.join(user_data_root(), "cloud-cache")
+    else:
+        args.cloud_cache = os.path.join(PROJECT, "work", "cloud-cache")
+    args.cloud = (cloud_library.SupabaseContentLibrary(
+        args.supabase_url, args.supabase_key, args.cloud_bucket)
+        if args.supabase_url else None)
     return args
 
 
@@ -1325,7 +1680,8 @@ def main():
             args.job_root, args.data_dir, args.calibre, args.device,
             args.ollama_model, args.read_only, writer_lock,
             alignment_command=args.alignment_command,
-            enable_refinement=args.enable_refinement)
+            enable_refinement=args.enable_refinement,
+            cloud=args.cloud, cloud_cache_root=args.cloud_cache)
         server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
         url = "http://%s:%d/" % server.server_address
         mode = "read-only" if args.read_only else "writable"

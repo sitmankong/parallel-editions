@@ -129,6 +129,18 @@ The existing `--library-root` option overrides these defaults for a portable
 Syncthing library. Bundled demo data is copied only when missing; an existing
 manifest or reader file is never overwritten.
 
+Immutable `.pebook` files used by the optional Cloud Content Library are cached
+under `cloud-cache` in the same per-user application-data root. The cache is not
+part of a portable Syncthing library. `--cloud-cache` overrides the location.
+Supabase project configuration can be supplied with `--supabase-url` and
+`--supabase-key`, or the corresponding `PARALLEL_EDITIONS_SUPABASE_URL` and
+`PARALLEL_EDITIONS_SUPABASE_KEY` environment variables. Only a publishable/anon
+key may be distributed with Core; never package a Supabase service-role key.
+When both public values are available during a build (including through the
+machine-local `.env.local`), asset staging generates `cloud-config.json` inside
+the packaged resources. The dotenv file itself is never copied. GitHub release
+builds read the same values from repository variables with those names.
+
 The packaged Alignment Engine stores first-use Hugging Face downloads outside
 the executable at `models/huggingface` below the same application-data root.
 Model weights therefore survive application upgrades and are never synchronized
