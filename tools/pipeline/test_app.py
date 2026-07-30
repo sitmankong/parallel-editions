@@ -2,6 +2,7 @@
 """Offline tests for the local Library application boundary."""
 import io
 import json
+import ntpath
 import os
 import sys
 import tempfile
@@ -44,7 +45,7 @@ class AppTest(unittest.TestCase):
             app_mod.user_data_root(
                 "Windows", {"LOCALAPPDATA": r"C:\Users\tester\AppData\Local"},
                 r"C:\Users\tester"),
-            os.path.join(r"C:\Users\tester\AppData\Local", "Parallel Editions"))
+            ntpath.join(r"C:\Users\tester\AppData\Local", "Parallel Editions"))
         self.assertEqual(
             app_mod.user_data_root(
                 "Linux", {"XDG_DATA_HOME": "/home/tester/.data"}, "/home/tester"),
