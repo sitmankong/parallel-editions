@@ -438,6 +438,7 @@ class LocalLibrary:
         self._reader_cache = {}
         self._reader_cache_lock = threading.Lock()
         self._reviews_lock = threading.RLock()
+        self._corrections_lock = threading.RLock()
         self.read_only = read_only
         self.writer_lock = writer_lock
         self.cloud = cloud
@@ -933,6 +934,7 @@ class LocalLibrary:
         actual = "".join(bead.get(side, "") for bead in beads)
         expected = "".join(("" if index == 0 else "\n\n") + block["text"]
                            for index, block in enumerate(blocks))
+        complete = actual == expected
         bead_ranges, cursor = [], 0
         for bead in beads:
             text = bead.get(side, "")
@@ -957,27 +959,215 @@ class LocalLibrary:
                 else:
                     state = "aligned"
             item = dict(block)
+            overlap_scores = [bead.get("score") for bead in overlaps
+                              if isinstance(bead.get("score"), (int, float))]
+            ranges = []
+            for bead_start, bead_end, bead in (bead_ranges if complete else []):
+                if bead_start >= end or bead_end <= start:
+                    continue
+                if not bead.get(other, ""):
+                    bead_state = "gap"
+                elif bead.get("conf") == "loose":
+                    bead_state = "loose"
+                else:
+                    bead_state = "aligned"
+                ranges.append({
+                    "bead": bead.get("id"),
+                    "start": max(bead_start, start) - start,
+                    "end": min(bead_end, end) - start,
+                    "state": bead_state,
+                    "score": bead.get("score"),
+                })
             item["alignment"] = {
                 "state": state,
                 "beads": [bead.get("id") for bead in overlaps],
-                "score": min((bead.get("score", 1) for bead in overlaps), default=None),
+                "score": min(overlap_scores, default=None),
+                "ranges": ranges,
             }
             output.append(item)
-        return output, actual == expected
+        return output, complete
 
-    def publication_entry(self, book_id, entry_id):
+    def _alignment_correction_path(self, book_id):
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", book_id or ""):
+            raise KeyError(book_id)
+        return os.path.join(self.store.root, ".alignment-corrections", book_id + ".json")
+
+    def _load_alignment_correction_ledger(self, book_id):
+        path = self._alignment_correction_path(book_id)
+        if not os.path.isfile(path):
+            return {"schema_version": 1, "book_id": book_id, "entries": {}}
+        with open(path, encoding="utf-8") as handle:
+            ledger = json.load(handle)
+        if ledger.get("book_id") != book_id or not isinstance(ledger.get("entries"), dict):
+            raise ValueError("invalid alignment correction ledger")
+        return ledger
+
+    @staticmethod
+    def _beads_fingerprint(beads):
+        content = [{"id": bead.get("id"), "en": bead.get("en", ""),
+                    "zh": bead.get("zh", "")}
+                   for bead in beads]
+        encoded = json.dumps(content, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def _effective_beads(self, book_id, relative, baseline):
+        with self._corrections_lock:
+            ledger = self._load_alignment_correction_ledger(book_id)
+            correction = ledger["entries"].get(relative)
+        baseline_fingerprint = self._beads_fingerprint(baseline)
+        if (correction and correction.get("baseline_fingerprint") == baseline_fingerprint
+                and isinstance(correction.get("beads"), list)):
+            return [dict(bead) for bead in correction["beads"]], True
+        return [dict(bead) for bead in baseline], False
+
+    def _alignment_source(self, book_id, entry_id):
+        manifest_book = self._manifest_book(book_id)
+        if manifest_book is None:
+            raise KeyError(book_id)
+        relative = None
+        for chapter in manifest_book.get("chapters", []):
+            if chapter.get("id") == entry_id:
+                relative = chapter.get("file")
+                break
+        if relative is None:
+            try:
+                publication = self._reader_context(book_id)["publication"]
+                entry = next((item for item in publication["entries"]
+                              if item.get("id") == entry_id), None)
+                relative = None if entry is None else entry.get("data_file")
+            except (KeyError, OSError, ValueError):
+                relative = None
+        if not relative:
+            raise ValueError("this publication entry has no editable alignment")
+        path = os.path.abspath(os.path.join(self.data_dir, relative))
+        if os.path.commonpath([path, self.data_dir]) != self.data_dir:
+            raise ValueError("invalid reader data path")
+        with open(path, encoding="utf-8") as handle:
+            document = json.load(handle)
+        if not isinstance(document.get("beads"), list):
+            raise ValueError("alignment document has no beads")
+        return relative, document
+
+    def alignment_document(self, book_id, entry_id):
+        relative, document = self._alignment_source(book_id, entry_id)
+        baseline = document.get("beads", [])
+        beads, corrected = self._effective_beads(book_id, relative, baseline)
+        return {
+            "schema_version": 1,
+            "book_id": book_id,
+            "entry_id": entry_id,
+            "data_file": relative,
+            "meta": document.get("meta", {}),
+            "baseline_fingerprint": self._beads_fingerprint(baseline),
+            "effective_fingerprint": self._beads_fingerprint(beads),
+            "corrected": corrected,
+            "can_edit": not self.read_only,
+            "beads": beads,
+        }
+
+    @staticmethod
+    def _validated_correction_beads(baseline, current, proposed):
+        if not isinstance(proposed, list) or not proposed:
+            raise ValueError("a correction must contain at least one alignment group")
+        if len(proposed) > 20000:
+            raise ValueError("alignment correction contains too many groups")
+        cleaned = []
+        for item in proposed:
+            if not isinstance(item, dict):
+                raise ValueError("each alignment group must be an object")
+            en, zh = item.get("en", ""), item.get("zh", "")
+            if not isinstance(en, str) or not isinstance(zh, str):
+                raise ValueError("alignment text must be a string")
+            if not en.strip() and not zh.strip():
+                raise ValueError("an alignment group cannot be empty on both sides")
+            cleaned.append({"en": en, "zh": zh})
+        for side in ("en", "zh"):
+            expected = "".join(bead.get(side, "") for bead in baseline)
+            actual = "".join(bead[side] for bead in cleaned)
+            if actual != expected:
+                raise ValueError(
+                    "%s correction must preserve every character in its original order" % side)
+
+        reusable = {}
+        for bead in current:
+            reusable.setdefault((bead.get("en", ""), bead.get("zh", "")), []).append(bead)
+        output, used_ids = [], set()
+        for index, item in enumerate(cleaned):
+            key = (item["en"], item["zh"])
+            candidates = reusable.get(key, [])
+            original = next((candidate for candidate in candidates
+                             if candidate.get("id") not in used_ids), None)
+            if original is not None:
+                record = dict(original)
+            else:
+                digest = hashlib.sha256((item["en"] + "\0" + item["zh"] +
+                                         "\0" + str(index)).encode("utf-8")).hexdigest()[:12]
+                record = {"id": "m-" + digest, "conf": "manual", "score": None,
+                          "en": item["en"], "zh": item["zh"], "manual": True}
+            while record.get("id") in used_ids:
+                record["id"] = record.get("id", "m") + "-" + str(index)
+            used_ids.add(record.get("id"))
+            output.append(record)
+        return output
+
+    def save_alignment_correction(self, book_id, entry_id, proposed,
+                                  effective_fingerprint=None, reset=False):
+        self.require_writable()
+        relative, document = self._alignment_source(book_id, entry_id)
+        baseline = document.get("beads", [])
+        with self._corrections_lock:
+            ledger = self._load_alignment_correction_ledger(book_id)
+            current, _ = self._effective_beads(book_id, relative, baseline)
+            if effective_fingerprint and effective_fingerprint != self._beads_fingerprint(current):
+                raise ValueError("alignment changed while it was being edited; reopen the editor")
+            if reset:
+                ledger["entries"].pop(relative, None)
+            else:
+                beads = self._validated_correction_beads(baseline, current, proposed)
+                ledger["entries"][relative] = {
+                    "entry_id": entry_id,
+                    "baseline_fingerprint": self._beads_fingerprint(baseline),
+                    "beads": beads,
+                    "updated_at": utc_now(),
+                }
+            ledger["updated_at"] = utc_now()
+            atomic_json(self._alignment_correction_path(book_id), ledger)
+        return self.alignment_document(book_id, entry_id)
+
+    def preview_alignment_correction(self, book_id, entry_id, proposed,
+                                     effective_fingerprint=None):
+        relative, document = self._alignment_source(book_id, entry_id)
+        baseline = document.get("beads", [])
+        current, _ = self._effective_beads(book_id, relative, baseline)
+        if (effective_fingerprint
+                and effective_fingerprint != self._beads_fingerprint(current)):
+            raise ValueError("alignment changed while it was being edited; reopen the editor")
+        beads = self._validated_correction_beads(baseline, current, proposed)
+        return self.publication_entry(book_id, entry_id, preview_beads=beads)
+
+    def publication_entry(self, book_id, entry_id, preview_beads=None):
         context = self._reader_context(book_id)
         entry = next((item for item in context["publication"]["entries"]
                       if item["id"] == entry_id), None)
         if entry is None:
             raise KeyError(entry_id)
         beads = []
+        baseline_fingerprint = None
+        effective_fingerprint = None
+        corrected = False
         if entry.get("data_file"):
             data_path = os.path.abspath(os.path.join(self.data_dir, entry["data_file"]))
             if os.path.commonpath([data_path, self.data_dir]) != self.data_dir:
                 raise ValueError("invalid reader data path")
             with open(data_path, encoding="utf-8") as f:
-                beads = json.load(f).get("beads", [])
+                baseline = json.load(f).get("beads", [])
+            baseline_fingerprint = self._beads_fingerprint(baseline)
+            if preview_beads is None:
+                beads, corrected = self._effective_beads(
+                    book_id, entry["data_file"], baseline)
+            else:
+                beads, corrected = [dict(bead) for bead in preview_beads], True
+            effective_fingerprint = self._beads_fingerprint(beads)
 
         sides = {}
         for side, other in (("en", "zh"), ("zh", "en")):
@@ -1013,10 +1203,14 @@ class LocalLibrary:
                 "mapping_complete": complete,
             }
         bead_summary = [{"id": bead.get("id"), "conf": bead.get("conf"),
-                         "score": bead.get("score"),
+                         "score": bead.get("score"), "en": bead.get("en", ""),
+                         "zh": bead.get("zh", ""), "manual": bool(bead.get("manual")),
                          "kind": "gap" if not bead.get("en") or not bead.get("zh") else "link"}
                         for bead in beads]
-        return {"entry": entry, "sides": sides, "beads": bead_summary}
+        return {"entry": entry, "sides": sides, "beads": bead_summary,
+                "baseline_fingerprint": baseline_fingerprint,
+                "effective_fingerprint": effective_fingerprint,
+                "corrected": corrected, "can_edit": bool(beads) and not self.read_only}
 
     def _alignment_review_path(self, book_id):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", book_id or ""):
@@ -1065,9 +1259,10 @@ class LocalLibrary:
                 raise ValueError("invalid reader data path")
             try:
                 with open(data_path, encoding="utf-8") as f:
-                    beads = json.load(f).get("beads", [])
+                    baseline = json.load(f).get("beads", [])
             except FileNotFoundError:
                 continue
+            beads, _ = self._effective_beads(book_id, relative, baseline)
             entry_id = entry_by_file.get(relative) if has_full_publication else chapter.get("id")
             for bead in beads:
                 # Gaps have their own quality workflow; this ledger is for
@@ -1466,6 +1661,12 @@ def make_handler(library):
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/alignment-reviews", path):
                     book_id = path.split("/")[3]
                     self._json(200, library.alignment_reviews(book_id))
+                elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/alignment-document", path):
+                    book_id = path.split("/")[3]
+                    entry_id = parse_qs(parsed.query).get("entry", [""])[0]
+                    if not entry_id:
+                        raise ValueError("entry query parameter is required")
+                    self._json(200, library.alignment_document(book_id, entry_id))
                 elif (match := re.fullmatch(
                         r"/api/books/([a-z0-9][a-z0-9-]*)/oeb/(en|zh)/(.+)", path)):
                     self._oeb(*match.groups())
@@ -1590,6 +1791,24 @@ def make_handler(library):
                     self._json(200, library.review_alignment(
                         review_match.group(1), payload.get("entry_id"),
                         payload.get("bead_id"), payload.get("decision")))
+                    return
+                correction_match = re.fullmatch(
+                    r"/api/books/([a-z0-9][a-z0-9-]*)/alignment-corrections", path)
+                if correction_match:
+                    payload = self._request_json()
+                    self._json(200, library.save_alignment_correction(
+                        correction_match.group(1), payload.get("entry_id"),
+                        payload.get("beads"), payload.get("effective_fingerprint"),
+                        bool(payload.get("reset"))))
+                    return
+                correction_preview_match = re.fullmatch(
+                    r"/api/books/([a-z0-9][a-z0-9-]*)/alignment-corrections/preview",
+                    path)
+                if correction_preview_match:
+                    payload = self._request_json()
+                    self._json(200, library.preview_alignment_correction(
+                        correction_preview_match.group(1), payload.get("entry_id"),
+                        payload.get("beads"), payload.get("effective_fingerprint")))
                     return
                 match = re.fullmatch(
                     r"/api/books/([a-z0-9][a-z0-9-]*)/(review/preview|review/confirm|run)", path)

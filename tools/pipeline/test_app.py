@@ -480,6 +480,13 @@ class AppTest(unittest.TestCase):
             self.assertTrue(detail["sides"]["en"]["mapping_complete"])
             self.assertEqual(detail["sides"]["en"]["blocks"][0]["alignment"]["state"],
                              "aligned")
+            preview = library.preview_alignment_correction(
+                book_id, "pair/ch01", [{"en": "Hello.", "zh": "Ni hao."}],
+                detail["effective_fingerprint"])
+            self.assertTrue(preview["corrected"])
+            self.assertTrue(preview["sides"]["zh"]["mapping_complete"])
+            self.assertFalse(library.alignment_document(
+                book_id, "pair/ch01")["corrected"])
             self.assertEqual(library.oeb_path(book_id, "en", "one.xhtml"),
                              os.path.join(paths["en_oeb"], "one.xhtml"))
             with self.assertRaises(ValueError):
@@ -536,6 +543,82 @@ class AppTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "decision must be"):
                 restarted.review_alignment(
                     book_id, "chapter-1", "a0", "maybe")
+
+    def test_alignment_corrections_preserve_text_and_replace_review_candidates(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data_dir = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
+            library = app_mod.LocalLibrary(root, data_dir)
+            book_id = "correction-book"
+            emit.upsert_book_manifest(
+                book_id, "Correction Book", "English", "Chinese",
+                [{"id": "chapter-1", "title": "Chapter 1",
+                  "file": book_id + "/chapter-1.json"}], data_dir)
+            emit.write_chapter(book_id, "chapter-1", {
+                "meta": {}, "beads": [
+                    {"id": "a0", "conf": "loose", "score": 0.2,
+                     "en": "First. Second.", "zh": "One. Two."},
+                    {"id": "a1", "conf": "gold", "score": 0.9,
+                     "en": " End.", "zh": " End."},
+                ],
+            }, data_dir)
+
+            original = library.alignment_document(book_id, "chapter-1")
+            corrected = library.save_alignment_correction(
+                book_id, "chapter-1", [
+                    {"en": "First.", "zh": "One."},
+                    {"en": " Second.", "zh": " Two."},
+                    {"en": " End.", "zh": " End."},
+                ], original["effective_fingerprint"])
+            self.assertTrue(corrected["corrected"])
+            self.assertEqual(["manual", "manual", "gold"],
+                             [item["conf"] for item in corrected["beads"]])
+            self.assertEqual(0, library.alignment_reviews(book_id)["counts"]["total"])
+
+            restarted = app_mod.LocalLibrary(root, data_dir)
+            self.assertTrue(restarted.alignment_document(
+                book_id, "chapter-1")["corrected"])
+            with self.assertRaisesRegex(ValueError, "preserve every character"):
+                restarted.save_alignment_correction(
+                    book_id, "chapter-1", [{"en": "First.", "zh": "One."}],
+                    corrected["effective_fingerprint"])
+            reset = restarted.save_alignment_correction(
+                book_id, "chapter-1", None,
+                corrected["effective_fingerprint"], reset=True)
+            self.assertFalse(reset["corrected"])
+            self.assertEqual(["a0", "a1"], [item["id"] for item in reset["beads"]])
+
+    def test_block_annotations_include_exact_bead_ranges(self):
+        blocks = [{"type": "paragraph", "text": "First. Second."}]
+        beads = [
+            {"id": "a0", "conf": "gold", "score": 0.9,
+             "en": "First.", "zh": "One."},
+            {"id": "a1", "conf": "loose", "score": 0.4,
+             "en": " Second.", "zh": " Two."},
+        ]
+        annotated, complete = app_mod.LocalLibrary._annotate_blocks(
+            blocks, beads, "en", "zh")
+        self.assertTrue(complete)
+        self.assertEqual([
+            {"bead": "a0", "start": 0, "end": 6,
+             "state": "aligned", "score": 0.9},
+            {"bead": "a1", "start": 6, "end": 14,
+             "state": "loose", "score": 0.4},
+        ], annotated[0]["alignment"]["ranges"])
+
+    def test_manual_beads_with_null_scores_can_share_one_block(self):
+        blocks = [{"type": "paragraph", "text": "First. Second."}]
+        beads = [
+            {"id": "m-one", "conf": "manual", "score": None,
+             "en": "First.", "zh": "One."},
+            {"id": "m-two", "conf": "manual", "score": None,
+             "en": " Second.", "zh": " Two."},
+        ]
+        annotated, complete = app_mod.LocalLibrary._annotate_blocks(
+            blocks, beads, "en", "zh")
+        self.assertTrue(complete)
+        self.assertIsNone(annotated[0]["alignment"]["score"])
+        self.assertEqual(["m-one", "m-two"],
+                         [item["bead"] for item in annotated[0]["alignment"]["ranges"]])
 
     def test_read_only_library_reads_synced_reviews_but_cannot_change_them(self):
         with tempfile.TemporaryDirectory() as tmp:
