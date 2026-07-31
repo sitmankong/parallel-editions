@@ -189,8 +189,10 @@ def _validate_review(review, en_structure, zh_structure):
             raise ValueError("human anchors must be unique and monotonic on %s" % side)
 
     if review["status"] == "reviewed":
-        boundary_ok = (roles.count("first") == 1 and roles.count("last") == 1) or \
-                      roles.count("first-last") == 1
+        boundary_ok = ((roles.count("first") == 1 and roles.count("last") == 1 and
+                        roles.count("first-last") == 0) or
+                       (roles.count("first") == 0 and roles.count("last") == 0 and
+                        roles.count("first-last") == 1))
         if not boundary_ok:
             raise ValueError("a reviewed profile needs exactly one first and last body anchor")
         if roles.count("first") > 1 or roles.count("last") > 1 or roles.count("first-last") > 1:

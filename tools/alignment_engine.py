@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import sys
+from pathlib import Path
 
 
 APP_VERSION = "0.1.0"
@@ -38,13 +39,38 @@ def configure_model_cache():
 configure_model_cache()
 
 
+def model_cache_ready(cache_root=None):
+    """Return whether the LaBSE Sentence Transformers snapshot is complete."""
+    cache_root = cache_root or os.environ.get(
+        "HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface"))
+    snapshots = (Path(cache_root) / "hub" /
+                 "models--sentence-transformers--LaBSE" / "snapshots")
+    required = (
+        "modules.json", "config.json", "model.safetensors", "vocab.txt",
+        "1_Pooling/config.json", "2_Dense/config.json", "2_Dense/model.safetensors",
+    )
+    try:
+        return any(all((snapshot / relative).is_file() for relative in required)
+                   for snapshot in snapshots.iterdir() if snapshot.is_dir())
+    except OSError:
+        return False
+
+
+def configure_offline_model_cache():
+    """Avoid Hub requests once the pinned LaBSE snapshot is fully cached."""
+    if model_cache_ready():
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        return True
+    return False
+
+
 def configure_console_io():
-    """Keep Windows console output from crashing on unencodable book text."""
+    """Use one UTF-8 sidecar protocol on Windows, macOS, and Linux."""
     for stream_name in ("stdout", "stderr"):
         stream = getattr(sys, stream_name, None)
         reconfigure = getattr(stream, "reconfigure", None)
         if callable(reconfigure):
-            reconfigure(errors="backslashreplace")
+            reconfigure(encoding="utf-8", errors="backslashreplace")
 
 
 def capabilities():
@@ -56,6 +82,8 @@ def capabilities():
         backend = "mps"
     else:
         backend = "cpu"
+    model_cache = os.environ.get(
+        "HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface"))
     return {
         "schema_version": 1,
         "engine_version": APP_VERSION,
@@ -64,14 +92,15 @@ def capabilities():
         "backend": backend,
         "model": "sentence-transformers/LaBSE",
         "model_bundled": False,
-        "model_cache": os.environ.get(
-            "HF_HOME", os.path.join(os.path.expanduser("~"), ".cache", "huggingface")),
+        "model_cached": model_cache_ready(model_cache),
+        "model_cache": model_cache,
         "refinement_optional": True,
     }
 
 
 def main(argv=None):
     configure_console_io()
+    configure_offline_model_cache()
     argv = list(sys.argv[1:] if argv is None else argv)
     probe = argparse.ArgumentParser(add_help=False)
     probe.add_argument("--capabilities", action="store_true")

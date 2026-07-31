@@ -8,6 +8,9 @@ tool does not expose: cosine(LaBSE(src group), LaBSE(tgt group))."""
 import os, sys, types, importlib.util
 import numpy as np
 
+LABSE_MODEL = "sentence-transformers/LaBSE"
+LABSE_REVISION = "836121a0533e5664b21c7aacc5d22951f2b8b25b"
+
 if bool(getattr(sys, "frozen", False)):
     VENDOR = os.path.join(getattr(sys, "_MEIPASS", os.path.dirname(__file__)),
                           "engine", "vendor", "bertalign", "corelib.py")
@@ -58,7 +61,9 @@ class Aligner:
             else:
                 device = "mps" if torch.backends.mps.is_available() else "cpu"
         self.device = device
-        self.model = SentenceTransformer("sentence-transformers/LaBSE", device=device)
+        self.model = SentenceTransformer(
+            LABSE_MODEL, revision=LABSE_REVISION, device=device,
+            local_files_only=os.environ.get("HF_HUB_OFFLINE") == "1")
         self.core = _load_corelib()
 
     def _transform(self, sents, num_overlaps):   # ported from bertalign.encoder

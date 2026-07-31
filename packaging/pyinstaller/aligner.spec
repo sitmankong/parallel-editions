@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from pathlib import Path
 import sys
-from PyInstaller.utils.hooks import collect_data_files
+from PyInstaller.utils.hooks import collect_data_files, copy_metadata
 
 
 ROOT = Path(SPECPATH).parents[1]
@@ -16,6 +16,7 @@ engine_data = [
 ]
 engine_data += collect_data_files("sentence_transformers")
 engine_data += collect_data_files("transformers")
+engine_data += copy_metadata("hf_xet")
 
 version_file = ROOT / "packaging" / "windows" / "aligner_version_info.txt"
 binary_name = "ParallelEditionsAligner" if sys.platform == "win32" else "parallel-editions-aligner"

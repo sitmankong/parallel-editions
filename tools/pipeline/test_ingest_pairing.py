@@ -5,6 +5,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import ingest
 import pairing
@@ -38,6 +39,15 @@ XHTML = """<?xml version='1.0' encoding='utf-8'?>
 
 
 class IngestPairingTest(unittest.TestCase):
+    def test_find_calibre_uses_standard_windows_install_location(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            executable = Path(tmp) / "Calibre2" / "ebook-convert.exe"
+            executable.parent.mkdir()
+            executable.touch(mode=0o755)
+            with mock.patch.object(ingest.shutil, "which", return_value=None), \
+                    mock.patch.dict(ingest.os.environ, {"ProgramFiles": tmp}, clear=True):
+                self.assertEqual(ingest.find_calibre(), str(executable.resolve()))
+
     def make_oeb(self, root, title, lang, headings):
         root = Path(root); root.mkdir()
         (root / "content.opf").write_text(OPF.format(title=title, lang=lang), encoding="utf-8")
@@ -343,6 +353,20 @@ class IngestPairingTest(unittest.TestCase):
         self.assertEqual(profile["diagnostics"]["coverage"]["zh"]["paired"], 5)
         self.assertEqual(profile["pairs"][1]["en"], ["en-s0002", "en-s0003"])
         self.assertEqual(profile["pairs"][1]["zh"], ["zh-s0003", "zh-s0004"])
+
+    def test_reviewed_profile_rejects_mixed_boundary_schemes(self):
+        en = self.structure("en", range(1, 4))
+        zh = self.structure("zh", range(1, 4))
+        review = {
+            "status": "reviewed",
+            "anchors": [
+                {"en": ["en-s0001"], "zh": ["zh-s0001"], "role": "first"},
+                {"en": ["en-s0002"], "zh": ["zh-s0002"], "role": "first-last"},
+                {"en": ["en-s0003"], "zh": ["zh-s0003"], "role": "last"},
+            ],
+        }
+        with self.assertRaisesRegex(ValueError, "exactly one first and last"):
+            pairing.build_profile(en, zh, review=review)
 
     def test_pair_validation_rejects_noncontiguous_group(self):
         en = self.structure("en", range(1, 4))

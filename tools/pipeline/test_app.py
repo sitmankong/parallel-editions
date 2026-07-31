@@ -89,6 +89,82 @@ class AppTest(unittest.TestCase):
                                         "not installed"):
                 library.run_alignment("any-book")
 
+    def test_alignment_status_rescans_and_reports_engine_model_state(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            resolver = mock.Mock(return_value=["installed-engine"])
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"),
+                alignment_command=None, alignment_resolver=resolver)
+            self.assertEqual(library.alignment_status()["reason"],
+                             "engine_not_installed")
+            capabilities = {
+                "schema_version": 1, "engine_version": "0.1.0",
+                "backend": "cpu", "model": "sentence-transformers/LaBSE",
+                "model_bundled": False, "model_cached": False,
+            }
+            with mock.patch.object(app_mod, "alignment_engine_capabilities",
+                                   return_value=capabilities):
+                status = library.alignment_status(refresh=True)
+            resolver.assert_called_once_with()
+            self.assertTrue(status["available"])
+            self.assertFalse(status["model_cached"])
+            self.assertEqual(library.alignment_command, ["installed-engine"])
+
+    def test_local_alignment_remains_the_default_backend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"),
+                alignment_command=None)
+
+            status = library.alignment_status()
+
+            self.assertEqual(status["provider"], "local")
+            self.assertEqual(status["execution"], "local")
+            self.assertEqual(status["supported_backends"], ["local", "cloud"])
+
+    def test_cloud_backend_is_an_explicit_non_uploading_scaffold(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cloud = app_mod.alignment_backend.CloudAlignmentBackend(
+                endpoint="https://align.example.test")
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"),
+                alignment_backend_name="cloud", cloud_alignment=cloud)
+
+            status = library.alignment_status()
+
+            self.assertFalse(status["available"])
+            self.assertEqual(status["provider"], "cloud")
+            self.assertEqual(status["reason"], "cloud_transport_not_installed")
+            with self.assertRaisesRegex(app_mod.AlignmentUnavailableError,
+                                        "scaffolded"):
+                library.run_alignment("any-book")
+
+    def test_cloud_job_manifest_hashes_each_private_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            files = {}
+            for name, content in {
+                    "source": b"source epub", "translation": b"translated epub",
+                    "profile": b'{"review":{"status":"reviewed"}}'}.items():
+                path = os.path.join(tmp, name)
+                Path(path).write_bytes(content)
+                files[name] = path
+            state = {
+                "id": "book-id", "title": "Book",
+                "source_language": "en", "translation_language": "zh",
+                "paths": {"source": files["source"],
+                          "translation": files["translation"]},
+                "alignment": {"refine": False, "model": None},
+            }
+
+            manifest = app_mod.alignment_backend.cloud_job_manifest(
+                state, {"profile": files["profile"]})
+
+            self.assertEqual(manifest["schema_version"], 1)
+            self.assertEqual(manifest["language_pair"], {
+                "source": "en", "translation": "zh"})
+            for item in manifest["inputs"].values():
+                self.assertRegex(item["sha256"], r"^[0-9a-f]{64}$")
+
     def test_alignment_sidecar_omits_ollama_unless_explicitly_enabled(self):
         with tempfile.TemporaryDirectory() as tmp:
             state = {
@@ -354,6 +430,20 @@ class AppTest(unittest.TestCase):
             self.assertFalse(os.path.exists(job_dir))
             with self.assertRaises(KeyError):
                 library.store.get(book_id)
+
+    def test_cancel_job_removes_failed_import(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(os.path.join(tmp, "jobs"),
+                                           os.path.join(tmp, "data"))
+            book_id = "failed-import-12345678"
+            library.store.save({
+                "schema_version": 1, "id": book_id, "title": "Failed Import",
+                "status": "failed", "created_at": app_mod.utc_now(),
+                "paths": {"source": "original.epub", "translation": "translation.epub"},
+                "progress": {}, "log": [], "error": "ebook-convert was not found",
+            })
+            self.assertEqual(library.cancel_job(book_id), {"cancelled": book_id})
+            self.assertFalse(os.path.exists(library.store.directory(book_id)))
 
     def test_cancel_job_rejects_ready_book(self):
         with tempfile.TemporaryDirectory() as tmp:

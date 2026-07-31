@@ -21,6 +21,11 @@ from urllib.parse import unquote
 
 
 CALIBRE_MAC = "/Applications/calibre.app/Contents/MacOS/ebook-convert"
+CALIBRE_WINDOWS_LOCATIONS = (
+    ("ProgramFiles", "Calibre2", "ebook-convert.exe"),
+    ("ProgramFiles(x86)", "Calibre2", "ebook-convert.exe"),
+    ("LOCALAPPDATA", "Programs", "Calibre", "ebook-convert.exe"),
+)
 BLOCK_TAGS = {"p", "div", "blockquote", "li", "pre", "h1", "h2", "h3", "h4", "h5", "h6"}
 HEADING_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
@@ -48,9 +53,20 @@ def _write_json(path, obj):
         json.dump(obj, f, ensure_ascii=False, indent=2)
 
 
+def _windows_calibre_candidates(environ=None):
+    """Yield ebook-convert paths from Calibre's usual Windows install roots."""
+    environ = os.environ if environ is None else environ
+    for variable, *relative_path in CALIBRE_WINDOWS_LOCATIONS:
+        root = environ.get(variable)
+        if root:
+            yield os.path.join(root, *relative_path)
+
+
 def find_calibre(explicit=None):
-    """Return an ebook-convert executable, including calibre's macOS app path."""
-    candidates = [explicit, shutil.which("ebook-convert"), CALIBRE_MAC]
+    """Return an ebook-convert executable from explicit and standard locations."""
+    candidates = [explicit, shutil.which("ebook-convert")]
+    candidates.extend(_windows_calibre_candidates())
+    candidates.append(CALIBRE_MAC)
     for candidate in candidates:
         if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
             return os.path.abspath(candidate)

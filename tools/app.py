@@ -46,6 +46,7 @@ import ingest  # noqa: E402
 import emit  # noqa: E402
 import pairing  # noqa: E402
 import cloud_library  # noqa: E402
+import alignment_backend  # noqa: E402
 
 
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
@@ -59,6 +60,8 @@ LOCAL_ENV_KEYS = {
     "PARALLEL_EDITIONS_SUPABASE_URL",
     "PARALLEL_EDITIONS_SUPABASE_KEY",
     "PARALLEL_EDITIONS_CLOUD_BUCKET",
+    "PARALLEL_EDITIONS_ALIGNMENT_BACKEND",
+    "PARALLEL_EDITIONS_ALIGNMENT_CLOUD_URL",
 }
 LIBRARY_LOCK_NAME = ".parallel-editions-writer.json"
 LEGACY_LIBRARY_LOCK_NAMES = (".translation-reader-writer.json",)
@@ -134,6 +137,21 @@ def alignment_engine_command(explicit=None, frozen=FROZEN):
     candidates.extend(os.path.join(engine_dir, "ParallelEditionsAligner", name)
                       for name in names)
     return next(([path] for path in candidates if os.path.isfile(path)), None)
+
+
+def alignment_engine_capabilities(command):
+    """Probe an installed Alignment Engine without starting model work."""
+    if not command:
+        return None
+    creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+    proc = subprocess.run(
+        list(command) + ["--capabilities"], check=True, capture_output=True,
+        text=True, encoding="utf-8", errors="replace", timeout=30,
+        creationflags=creationflags)
+    result = json.loads(proc.stdout)
+    if result.get("schema_version") != 1:
+        raise ValueError("unsupported Alignment Engine capability schema")
+    return result
 
 
 def utc_now():
@@ -414,7 +432,8 @@ class LocalLibrary:
                  ollama_model="qwen3.5:9b", read_only=False, writer_lock=None,
                  alignment_command=None, enable_refinement=False,
                  demo_job_root=PACKAGED_DEMO_JOB_ROOT, cloud=None,
-                 cloud_cache_root=None):
+                 cloud_cache_root=None, alignment_resolver=None,
+                 alignment_backend_name="local", cloud_alignment=None):
         self.store = JobStore(job_root, create=not read_only)
         self.demo_store = (JobStore(demo_job_root, create=False)
                            if demo_job_root and os.path.isdir(demo_job_root) else None)
@@ -429,6 +448,12 @@ class LocalLibrary:
         self.device = device
         self.ollama_model = ollama_model
         self.alignment_command = list(alignment_command or [])
+        self.alignment_resolver = alignment_resolver
+        if alignment_backend_name not in alignment_backend.SUPPORTED_BACKENDS:
+            raise ValueError("unsupported alignment backend")
+        self.alignment_backend_name = alignment_backend_name
+        self.cloud_alignment = cloud_alignment or alignment_backend.CloudAlignmentBackend()
+        self._alignment_status_cache = None
         self.enable_refinement = bool(enable_refinement)
         self._threads = {}
         self._threads_lock = threading.Lock()
@@ -456,6 +481,53 @@ class LocalLibrary:
                 "this device opened the synced library in read-only mode")
         if self.writer_lock:
             self.writer_lock.assert_owned()
+
+    def alignment_status(self, refresh=False):
+        """Return runnable Engine/model state and optionally rescan install paths."""
+        if self.alignment_backend_name == "cloud":
+            status = self.cloud_alignment.status()
+            return {
+                **status,
+                "refinement": self.enable_refinement,
+                "supported_backends": list(alignment_backend.SUPPORTED_BACKENDS),
+            }
+        if refresh and self.alignment_resolver:
+            self.alignment_command = list(self.alignment_resolver() or [])
+            self._alignment_status_cache = None
+        if self._alignment_status_cache is not None:
+            return dict(self._alignment_status_cache)
+        if not self.alignment_command:
+            status = {
+                "available": False,
+                "refinement": self.enable_refinement,
+                "reason": "engine_not_installed",
+                "provider": "local",
+                "execution": "local",
+            }
+        else:
+            try:
+                capabilities = alignment_engine_capabilities(self.alignment_command)
+                status = {
+                    "available": True,
+                    "refinement": self.enable_refinement,
+                    "reason": None,
+                    "provider": "local",
+                    "execution": "local",
+                    **capabilities,
+                }
+            except (OSError, subprocess.SubprocessError, ValueError,
+                    json.JSONDecodeError) as exc:
+                status = {
+                    "available": False,
+                    "refinement": self.enable_refinement,
+                    "reason": "engine_probe_failed",
+                    "provider": "local",
+                    "execution": "local",
+                    "error": str(exc),
+                }
+        status["supported_backends"] = list(alignment_backend.SUPPORTED_BACKENDS)
+        self._alignment_status_cache = dict(status)
+        return status
 
     def _recover_interrupted_jobs(self):
         for state in self.store.list():
@@ -1390,7 +1462,11 @@ class LocalLibrary:
 
     def run_alignment(self, book_id, model=None):
         self.require_writable()
-        if not self.alignment_command:
+        status = self.alignment_status()
+        if not status.get("available"):
+            if self.alignment_backend_name == "cloud":
+                raise AlignmentUnavailableError(
+                    "Cloud Alignment is scaffolded but is not configured for use")
             raise AlignmentUnavailableError(
                 "Alignment Engine is not installed on this device")
         state = self.store.get(book_id)
@@ -1420,6 +1496,9 @@ class LocalLibrary:
             state = self.store.update(book_id, status="aligning",
                                       progress={"percent": 1, "stage": "Starting alignment"})
             paths = self._paths(state)
+            if self.alignment_backend_name == "cloud":
+                self._cloud_alignment_job(state, paths)
+                return
             command = self._alignment_process_command(state, paths)
             env = os.environ.copy()
             env["PYTHONUTF8"] = "1"
@@ -1428,7 +1507,7 @@ class LocalLibrary:
             try:
                 proc = subprocess.Popen(
                     command, cwd=None if FROZEN else PROJECT, env=env,
-                    text=True, encoding="utf-8",
+                    text=True, encoding="utf-8", errors="replace",
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     creationflags=creationflags)
                 with self._processes_lock:
@@ -1466,6 +1545,40 @@ class LocalLibrary:
             finally:
                 with self._processes_lock:
                     self._processes.pop(book_id, None)
+
+    def _cloud_alignment_job(self, state, paths):
+        """Run through an injected cloud transport once a service is available."""
+        book_id = state["id"]
+
+        def progress(update, log_line=None):
+            changes = {"progress": update}
+            if log_line:
+                current = self.store.get(book_id).get("log", [])
+                changes["log"] = (current + [log_line])[-400:]
+            self.store.update(book_id, **changes)
+
+        try:
+            result = self.cloud_alignment.run(
+                state, paths, self.data_dir, progress)
+            report = result.get("report") if isinstance(result, dict) else None
+            if not isinstance(report, dict):
+                raise ValueError("Cloud Alignment returned no verified report")
+            if report and not report.get("quality", {}).get(
+                    "alignment", {}).get("publishable", True):
+                self.store.update(
+                    book_id, status="blocked", report_summary=report.get("quality"),
+                    progress={"percent": 100, "stage": "Quality review required"},
+                    error="Alignment quality gate blocked publishing")
+            else:
+                self.store.update(
+                    book_id, status="ready",
+                    report_summary=(report or {}).get("quality"),
+                    progress={"percent": 100, "stage": "Reader is ready"})
+        except Exception as exc:
+            self.store.update(
+                book_id, status="failed",
+                progress={"percent": 100, "stage": "Cloud alignment failed"},
+                error=str(exc))
 
     def _alignment_process_command(self, state, paths):
         command = self.alignment_command + [
@@ -1623,10 +1736,7 @@ def make_handler(library):
                                      "supported_pair": list(SUPPORTED_PAIR),
                                      "default_model": library.ollama_model,
                                      "read_only": library.read_only,
-                                     "alignment": {
-                                         "available": bool(library.alignment_command),
-                                         "refinement": library.enable_refinement,
-                                     },
+                                     "alignment": library.alignment_status(),
                                      "cloud": {
                                          "enabled": library.cloud_enabled,
                                          "provider": "supabase" if library.cloud_enabled else None,
@@ -1739,6 +1849,9 @@ def make_handler(library):
                     self._json(200, result, headers=headers)
                     return
                 self._require_user()
+                if path == "/api/alignment/refresh":
+                    self._json(200, library.alignment_status(refresh=True))
+                    return
                 if path == "/api/cloud/auth/link-url":
                     client = library._cloud_required()
                     payload = self._request_json()
@@ -1903,6 +2016,14 @@ def parse_args(argv=None):
     ap.add_argument("--ollama-model", default="qwen3.5:9b")
     ap.add_argument("--alignment-engine",
                     help="optional Alignment Engine executable; omitted in Core-only installs")
+    ap.add_argument(
+        "--alignment-backend", choices=alignment_backend.SUPPORTED_BACKENDS,
+        default=os.environ.get("PARALLEL_EDITIONS_ALIGNMENT_BACKEND", "local"),
+        help="alignment execution target; cloud is a disabled integration scaffold")
+    ap.add_argument(
+        "--alignment-cloud-url",
+        default=os.environ.get("PARALLEL_EDITIONS_ALIGNMENT_CLOUD_URL"),
+        help="future hosted alignment API endpoint (no EPUB is uploaded in this release)")
     ap.add_argument("--enable-refinement", action="store_true",
                     help="enable optional Ollama refinement after Bertalign")
     ap.add_argument("--supabase-url", default=os.environ.get("PARALLEL_EDITIONS_SUPABASE_URL"),
@@ -1939,6 +2060,8 @@ def parse_args(argv=None):
         if FROZEN:
             seed_packaged_reader_data(args.data_dir)
     args.alignment_command = alignment_engine_command(args.alignment_engine)
+    args.cloud_alignment = alignment_backend.CloudAlignmentBackend(
+        endpoint=args.alignment_cloud_url)
     if bool(args.supabase_url) != bool(args.supabase_key):
         ap.error("--supabase-url and --supabase-key must be configured together")
     if args.cloud_cache:
@@ -1966,6 +2089,9 @@ def main():
             args.job_root, args.data_dir, args.calibre, args.device,
             args.ollama_model, args.read_only, writer_lock,
             alignment_command=args.alignment_command,
+            alignment_resolver=lambda: alignment_engine_command(args.alignment_engine),
+            alignment_backend_name=args.alignment_backend,
+            cloud_alignment=args.cloud_alignment,
             enable_refinement=args.enable_refinement,
             cloud=args.cloud, cloud_cache_root=args.cloud_cache)
         server = ThreadingHTTPServer((args.host, args.port), make_handler(library))
