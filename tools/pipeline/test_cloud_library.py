@@ -229,6 +229,112 @@ class CloudIdentityTests(unittest.TestCase):
         self.assertEqual(json.loads(captured[0].data), {
             "auth_code": "auth-code", "code_verifier": verifier})
 
+    def test_signup_and_recovery_use_pkce_loopback_callbacks(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        captured = []
+
+        def open_request(request, timeout):
+            captured.append(request)
+            return Response(b'{}')
+
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        callback = "http://127.0.0.1:8765/auth/callback"
+        challenge = "p" * 43
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               side_effect=open_request):
+            client.sign_up("reader@example.com", "long-password", callback, challenge)
+            result = client.request_password_reset(
+                "reader@example.com", callback, challenge)
+
+        signup_url = cloud_library.urllib.parse.urlparse(captured[0].full_url)
+        recover_url = cloud_library.urllib.parse.urlparse(captured[1].full_url)
+        self.assertEqual(signup_url.path, "/auth/v1/signup")
+        self.assertEqual(recover_url.path, "/auth/v1/recover")
+        self.assertEqual(cloud_library.urllib.parse.parse_qs(
+            signup_url.query)["redirect_to"], [callback])
+        self.assertEqual(json.loads(captured[0].data), {
+            "email": "reader@example.com", "password": "long-password",
+            "code_challenge": challenge, "code_challenge_method": "s256",
+        })
+        self.assertEqual(json.loads(captured[1].data), {
+            "email": "reader@example.com", "code_challenge": challenge,
+            "code_challenge_method": "s256",
+        })
+        self.assertEqual(result, {"sent": True})
+
+    def test_resend_signup_preserves_the_confirmation_challenge(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        captured = []
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               side_effect=lambda request, timeout: (
+                                   captured.append(request) or Response(b'{}'))):
+            result = client.resend_signup(
+                "reader@example.com", "http://localhost:8765/auth/callback", "r" * 43)
+
+        self.assertEqual(result, {"sent": True})
+        self.assertEqual(json.loads(captured[0].data), {
+            "type": "signup", "email": "reader@example.com",
+            "code_challenge": "r" * 43, "code_challenge_method": "s256",
+        })
+        self.assertIn("redirect_to=", captured[0].full_url)
+
+    def test_password_update_and_reauthentication_use_the_user_session(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        captured = []
+
+        def open_request(request, timeout):
+            captured.append(request)
+            return Response(b'{"id":"account-id"}')
+
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               side_effect=open_request):
+            client.reauthenticate("user-access-token")
+            client.update_password(
+                "user-access-token", "new-password", nonce="123456",
+                current_password="old-password")
+
+        self.assertEqual(captured[0].method, "GET")
+        self.assertEqual(captured[0].full_url,
+                         "https://project.supabase.co/auth/v1/reauthenticate")
+        self.assertEqual(captured[1].method, "PUT")
+        self.assertEqual(captured[1].full_url,
+                         "https://project.supabase.co/auth/v1/user")
+        self.assertEqual(captured[1].get_header("Authorization"),
+                         "Bearer user-access-token")
+        self.assertEqual(json.loads(captured[1].data), {
+            "password": "new-password", "nonce": "123456",
+            "current_password": "old-password",
+        })
+
     def test_user_lookup_validates_the_access_token(self):
         class Response(io.BytesIO):
             status = 200
@@ -256,6 +362,54 @@ class CloudIdentityTests(unittest.TestCase):
                          "https://project.supabase.co/auth/v1/user")
         self.assertEqual(captured[0].get_header("Authorization"),
                          "Bearer user-access-token")
+
+    def test_password_status_rpc_returns_only_a_boolean_for_the_current_user(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        captured = []
+
+        def open_request(request, timeout):
+            captured.append(request)
+            return Response(b'true')
+
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               side_effect=open_request):
+            enabled = client.has_password("user-access-token")
+
+        self.assertTrue(enabled)
+        self.assertEqual(captured[0].method, "POST")
+        self.assertEqual(captured[0].full_url,
+                         "https://project.supabase.co/rest/v1/rpc/current_user_has_password")
+        self.assertEqual(captured[0].get_header("Authorization"),
+                         "Bearer user-access-token")
+        self.assertEqual(json.loads(captured[0].data), {})
+
+    def test_password_update_preserves_supabase_error_code_for_conditional_ui(self):
+        response = io.BytesIO(json.dumps({
+            "code": "reauthentication_needed",
+            "message": "Password update requires reauthentication",
+        }).encode("utf-8"))
+        error = cloud_library.urllib.error.HTTPError(
+            "https://project.supabase.co/auth/v1/user", 400, "Bad Request", {}, response)
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               side_effect=error):
+            with self.assertRaises(cloud_library.CloudLibraryError) as raised:
+                client.update_password("user-access-token", "new-password")
+
+        self.assertEqual(raised.exception.code, "reauthentication_needed")
+        self.assertIn("requires reauthentication", str(raised.exception))
 
     def test_link_identity_requests_a_provider_url_as_the_current_user(self):
         class Response(io.BytesIO):
@@ -291,6 +445,41 @@ class CloudIdentityTests(unittest.TestCase):
         self.assertEqual(query["skip_http_redirect"], ["true"])
         self.assertEqual(request.get_header("Authorization"),
                          "Bearer user-access-token")
+
+    def test_unlink_identity_deletes_only_the_selected_user_identity(self):
+        class Response(io.BytesIO):
+            status = 200
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.close()
+
+        captured = []
+
+        def open_request(request, timeout):
+            captured.append(request)
+            return Response(b'{"id":"account-id"}')
+
+        identity_id = "12345678-1234-4234-9234-123456789abc"
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        with mock.patch.object(cloud_library.urllib.request, "urlopen",
+                               side_effect=open_request):
+            client.unlink_identity("user-access-token", identity_id)
+
+        self.assertEqual(captured[0].method, "DELETE")
+        self.assertEqual(captured[0].full_url,
+                         "https://project.supabase.co/auth/v1/user/identities/" + identity_id)
+        self.assertEqual(captured[0].get_header("Authorization"),
+                         "Bearer user-access-token")
+
+    def test_unlink_identity_rejects_an_invalid_identity_identifier(self):
+        client = cloud_library.SupabaseContentLibrary(
+            "https://project.supabase.co", "public-key")
+        with self.assertRaisesRegex(cloud_library.CloudLibraryError, "invalid"):
+            client.unlink_identity("user-access-token", "../../users")
 
     def test_link_identity_rejects_a_non_json_provider_response(self):
         class Response(io.BytesIO):

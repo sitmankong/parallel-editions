@@ -27,10 +27,17 @@ MAX_FREE_TIER_OBJECT_BYTES = 48 * 1024 * 1024
 BOOK_ID_RE = re.compile(r"[a-z0-9][a-z0-9-]*\Z")
 OAUTH_PROVIDERS = frozenset({"google", "facebook"})
 PKCE_VALUE_RE = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
+IDENTITY_ID_RE = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\Z",
+    re.IGNORECASE)
 
 
 class CloudLibraryError(RuntimeError):
     """A safe, user-facing cloud content-library error."""
+
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
 
 
 class CloudAuthError(CloudLibraryError):
@@ -314,14 +321,17 @@ class SupabaseContentLibrary:
                 return payload
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")
+            error_code = None
             try:
                 parsed = json.loads(detail)
+                error_code = parsed.get("code") or parsed.get("error_code")
                 detail = parsed.get("message") or parsed.get("msg") or parsed.get("error") or detail
             except (ValueError, TypeError):
                 pass
             if exc.code in (401, 403):
                 raise CloudAuthError("your session expired; sign in again") from exc
-            raise CloudLibraryError("cloud request failed: " + str(detail)[:300]) from exc
+            raise CloudLibraryError(
+                "cloud request failed: " + str(detail)[:300], error_code) from exc
         except urllib.error.URLError as exc:
             raise CloudLibraryError("cloud library is unreachable; local reading is still available") from exc
 
@@ -363,11 +373,66 @@ class SupabaseContentLibrary:
         return self._auth_request("/auth/v1/token?grant_type=password",
                                   {"email": email, "password": password})
 
-    def sign_up(self, email, password):
+    @staticmethod
+    def _auth_callback(redirect_to):
+        parsed = urllib.parse.urlparse(redirect_to or "")
+        if (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}
+                or parsed.path != "/auth/callback"):
+            raise CloudLibraryError("authentication callback must use the local app")
+        return redirect_to
+
+    @staticmethod
+    def _password(password):
+        if not isinstance(password, str) or len(password) < 8:
+            raise CloudLibraryError("password must be at least 8 characters")
+        return password
+
+    def sign_up(self, email, password, redirect_to=None, code_challenge=None):
         if not email or not password:
             raise CloudLibraryError("email and password are required")
-        return self._auth_request("/auth/v1/signup",
-                                  {"email": email, "password": password})
+        body = {"email": email, "password": self._password(password)}
+        path = "/auth/v1/signup"
+        if redirect_to is not None or code_challenge is not None:
+            redirect_to = self._auth_callback(redirect_to)
+            if not PKCE_VALUE_RE.fullmatch(str(code_challenge or "")):
+                raise CloudLibraryError("account confirmation challenge is invalid")
+            path += "?" + urllib.parse.urlencode({"redirect_to": redirect_to})
+            body.update({
+                "code_challenge": code_challenge,
+                "code_challenge_method": "s256",
+            })
+        return self._auth_request(path, body)
+
+    def request_password_reset(self, email, redirect_to, code_challenge):
+        if not email:
+            raise CloudLibraryError("email is required")
+        redirect_to = self._auth_callback(redirect_to)
+        if not PKCE_VALUE_RE.fullmatch(str(code_challenge or "")):
+            raise CloudLibraryError("password reset challenge is invalid")
+        path = "/auth/v1/recover?" + urllib.parse.urlencode({"redirect_to": redirect_to})
+        self._auth_request(path, {
+            "email": email,
+            "code_challenge": code_challenge,
+            "code_challenge_method": "s256",
+        })
+        # Keep this deliberately neutral so callers cannot enumerate accounts.
+        return {"sent": True}
+
+    def resend_signup(self, email, redirect_to, code_challenge=None):
+        if not email:
+            raise CloudLibraryError("email is required")
+        redirect_to = self._auth_callback(redirect_to)
+        body = {"type": "signup", "email": email}
+        if code_challenge is not None:
+            if not PKCE_VALUE_RE.fullmatch(str(code_challenge or "")):
+                raise CloudLibraryError("account confirmation challenge is invalid")
+            body.update({
+                "code_challenge": code_challenge,
+                "code_challenge_method": "s256",
+            })
+        path = "/auth/v1/resend?" + urllib.parse.urlencode({"redirect_to": redirect_to})
+        self._auth_request(path, body)
+        return {"sent": True}
 
     def refresh(self, refresh_token):
         if not refresh_token:
@@ -385,10 +450,7 @@ class SupabaseContentLibrary:
         provider = str(provider or "").lower()
         if provider not in OAUTH_PROVIDERS:
             raise CloudLibraryError("unsupported social sign-in provider")
-        parsed = urllib.parse.urlparse(redirect_to or "")
-        if (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "localhost"}
-                or parsed.path != "/auth/callback"):
-            raise CloudLibraryError("social sign-in callback must use the local app")
+        self._auth_callback(redirect_to)
         if not PKCE_VALUE_RE.fullmatch(str(code_challenge or "")):
             raise CloudLibraryError("social sign-in challenge is invalid")
         query = urllib.parse.urlencode({
@@ -405,6 +467,13 @@ class SupabaseContentLibrary:
             raise CloudAuthError("sign in to continue")
         return self._json(self._request("GET", "/auth/v1/user", token))
 
+    def has_password(self, token):
+        if not token:
+            raise CloudAuthError("sign in to continue")
+        result = self._json(self._request(
+            "POST", "/rest/v1/rpc/current_user_has_password", token, body={}))
+        return bool(result)
+
     def link_identity_url(self, token, provider, redirect_to, code_challenge):
         authorize_url = self.oauth_url(provider, redirect_to, code_challenge)
         query = authorize_url.split("?", 1)[1] + "&skip_http_redirect=true"
@@ -419,13 +488,39 @@ class SupabaseContentLibrary:
             raise CloudLibraryError("the identity provider did not return a sign-in URL")
         return url
 
+    def unlink_identity(self, token, identity_id):
+        if not token:
+            raise CloudAuthError("sign in to continue")
+        if not IDENTITY_ID_RE.fullmatch(str(identity_id or "")):
+            raise CloudLibraryError("sign-in connection is invalid")
+        path = "/auth/v1/user/identities/" + urllib.parse.quote(
+            str(identity_id), safe="")
+        return self._json(self._request("DELETE", path, token)) or {}
+
     def exchange_code(self, auth_code, code_verifier):
         if not auth_code or not PKCE_VALUE_RE.fullmatch(str(code_verifier or "")):
-            raise CloudLibraryError("social sign-in session is incomplete; try again")
+            raise CloudLibraryError("authentication session is incomplete; try again")
         return self._auth_request("/auth/v1/token?grant_type=pkce", {
             "auth_code": auth_code,
             "code_verifier": code_verifier,
         })
+
+    def reauthenticate(self, token):
+        if not token:
+            raise CloudAuthError("sign in to continue")
+        return self._json(self._request(
+            "GET", "/auth/v1/reauthenticate", token)) or {"sent": True}
+
+    def update_password(self, token, password, nonce=None, current_password=None):
+        if not token:
+            raise CloudAuthError("sign in to continue")
+        body = {"password": self._password(password)}
+        if nonce:
+            body["nonce"] = str(nonce).strip()
+        if current_password:
+            body["current_password"] = current_password
+        return self._json(self._request(
+            "PUT", "/auth/v1/user", token, body=body)) or {}
 
     def books(self, token):
         query = urllib.parse.urlencode({

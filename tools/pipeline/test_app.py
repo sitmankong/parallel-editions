@@ -616,6 +616,9 @@ class AppTest(unittest.TestCase):
             def __init__(self):
                 self.calls = 0
 
+            def has_password(self, token):
+                return True
+
             def user(self, token):
                 self.calls += 1
                 self.assert_token = token
@@ -642,6 +645,7 @@ class AppTest(unittest.TestCase):
         self.assertEqual(cloud.calls, 1)
         self.assertEqual(cloud.assert_token, "access-token")
         self.assertEqual(first, second)
+        self.assertTrue(first["password_enabled"])
         self.assertEqual(first["identities"], [{
             "id": "google-id", "provider": "google",
             "email": "reader@gmail.com",
@@ -650,8 +654,208 @@ class AppTest(unittest.TestCase):
         }])
         self.assertNotIn("avatar_url", first["identities"][0])
 
+    def test_password_update_invalidates_the_cached_account(self):
+        class Cloud:
+            def __init__(self):
+                self.calls = 0
+                self.password_args = None
+
+            def has_password(self, token):
+                return self.calls > 1
+
+            def user(self, token):
+                self.calls += 1
+                provider = "google" if self.calls == 1 else "email"
+                return {
+                    "id": "account-id", "email": "reader@example.com",
+                    "identities": [{
+                        "identity_id": provider + "-id", "provider": provider,
+                        "identity_data": {"email": "reader@example.com"},
+                    }],
+                }
+
+            def update_password(self, token, password, nonce=None,
+                                current_password=None):
+                self.password_args = (token, password, nonce, current_password)
+                return {"id": "account-id"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cloud = Cloud()
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"), cloud=cloud)
+            self.assertEqual(library.cloud_account(
+                "access-token")["identities"][0]["provider"], "google")
+            updated = library.update_cloud_password(
+                "access-token", "new-password", nonce="123456",
+                current_password="old-password")
+
+        self.assertEqual(cloud.calls, 2)
+        self.assertEqual(cloud.password_args, (
+            "access-token", "new-password", "123456", "old-password"))
+        self.assertEqual(updated["identities"][0]["provider"], "email")
+
+    def test_unlink_identity_requires_another_linked_identity(self):
+        class Cloud:
+            def __init__(self):
+                self.unlinked = []
+
+            def user(self, token):
+                return {"id": "account-id", "email": "reader@example.com",
+                        "identities": [{
+                            "identity_id": "12345678-1234-4234-9234-123456789abc",
+                            "provider": "google", "identity_data": {},
+                        }]}
+
+            def has_password(self, token):
+                return True
+
+            def unlink_identity(self, token, identity_id):
+                self.unlinked.append((token, identity_id))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cloud = Cloud()
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"), cloud=cloud)
+            with self.assertRaises(app_mod.cloud_library.CloudLibraryError) as raised:
+                library.unlink_cloud_identity(
+                    "access-token", "12345678-1234-4234-9234-123456789abc")
+
+        self.assertEqual(raised.exception.code, "single_identity_not_deletable")
+        self.assertEqual(cloud.unlinked, [])
+
+    def test_http_password_lifecycle_routes_public_and_protected_calls(self):
+        class Cloud:
+            def __init__(self):
+                self.calls = []
+                self.identities = [{
+                    "identity_id": "12345678-1234-4234-9234-123456789abc",
+                    "provider": "google", "identity_data": {
+                        "email": "reader@gmail.com"},
+                }, {
+                    "identity_id": "87654321-4321-4321-8321-cba987654321",
+                    "provider": "facebook", "identity_data": {
+                        "email": "reader@example.com"},
+                }]
+
+            def has_password(self, token):
+                return True
+
+            def request_password_reset(self, email, redirect_to, challenge):
+                self.calls.append(("recover", email, redirect_to, challenge))
+                return {"sent": True}
+
+            def resend_signup(self, email, redirect_to, challenge):
+                self.calls.append(("resend", email, redirect_to, challenge))
+                return {"sent": True}
+
+            def user(self, token):
+                if token != "valid-token":
+                    raise app_mod.cloud_library.CloudAuthError("sign in to continue")
+                return {"id": "account-id", "email": "reader@example.com",
+                        "identities": self.identities}
+
+            def update_password(self, token, password, nonce=None,
+                                current_password=None):
+                if password == "needs-code":
+                    raise app_mod.cloud_library.CloudLibraryError(
+                        "Password update requires reauthentication",
+                        "reauthentication_needed")
+                self.calls.append(("update", token, password, nonce,
+                                   current_password))
+                return {"id": "account-id"}
+
+            def reauthenticate(self, token):
+                self.calls.append(("reauthenticate", token))
+                return {"sent": True}
+
+            def unlink_identity(self, token, identity_id):
+                self.calls.append(("unlink", token, identity_id))
+                self.identities = [identity for identity in self.identities
+                                   if identity["identity_id"] != identity_id]
+                return {"id": "account-id"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            cloud = Cloud()
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"), cloud=cloud)
+            server = app_mod.ThreadingHTTPServer(
+                ("127.0.0.1", 0), app_mod.make_handler(library))
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                connection = http.client.HTTPConnection(
+                    "127.0.0.1", server.server_address[1], timeout=5)
+
+                def post(path, body, token=None):
+                    headers = {"Content-Type": "application/json"}
+                    if token:
+                        headers["Authorization"] = "Bearer " + token
+                    connection.request("POST", path, json.dumps(body), headers)
+                    response = connection.getresponse()
+                    payload = json.loads(response.read())
+                    return response.status, payload
+
+                def delete(path, token=None):
+                    headers = {}
+                    if token:
+                        headers["Authorization"] = "Bearer " + token
+                    connection.request("DELETE", path, headers=headers)
+                    response = connection.getresponse()
+                    payload = json.loads(response.read())
+                    return response.status, payload
+
+                challenge = "c" * 43
+                status, payload = post(
+                    "/api/cloud/auth/request-password-reset",
+                    {"email": "reader@example.com", "code_challenge": challenge})
+                self.assertEqual((status, payload), (200, {"sent": True}))
+                status, payload = post(
+                    "/api/cloud/auth/resend-signup",
+                    {"email": "reader@example.com", "code_challenge": challenge})
+                self.assertEqual((status, payload), (200, {"sent": True}))
+                status, _ = post(
+                    "/api/cloud/auth/update-password", {"password": "new-password"})
+                self.assertEqual(status, 401)
+                status, payload = post(
+                    "/api/cloud/auth/update-password",
+                    {"password": "new-password", "nonce": "123456"}, "valid-token")
+                self.assertEqual(status, 200)
+                self.assertEqual(payload["account"]["id"], "account-id")
+                status, payload = post(
+                    "/api/cloud/auth/update-password",
+                    {"password": "needs-code"}, "valid-token")
+                self.assertEqual(status, 400)
+                self.assertEqual(payload["code"], "reauthentication_needed")
+                status, payload = post(
+                    "/api/cloud/auth/reauthenticate", {}, "valid-token")
+                self.assertEqual((status, payload), (200, {"sent": True}))
+                identity_id = "87654321-4321-4321-8321-cba987654321"
+                status, payload = delete(
+                    "/api/cloud/auth/identities/" + identity_id, "valid-token")
+                self.assertEqual(status, 200)
+                self.assertEqual(len(payload["account"]["identities"]), 1)
+                connection.close()
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+
+        callback = "http://127.0.0.1:%d/auth/callback" % server.server_address[1]
+        self.assertIn(("recover", "reader@example.com", callback, challenge),
+                      cloud.calls)
+        self.assertIn(("resend", "reader@example.com", callback, challenge),
+                      cloud.calls)
+        self.assertIn(("update", "valid-token", "new-password", "123456", None),
+                      cloud.calls)
+        self.assertIn(("reauthenticate", "valid-token"), cloud.calls)
+        self.assertIn(("unlink", "valid-token",
+                       "87654321-4321-4321-8321-cba987654321"), cloud.calls)
+
     def test_http_handler_requires_login_for_library_and_reader(self):
         class Cloud:
+            def has_password(self, token):
+                return False
+
             def user(self, token):
                 if token != "valid-token":
                     raise app_mod.cloud_library.CloudAuthError("sign in to continue")

@@ -552,6 +552,11 @@ class LocalLibrary:
             self._cloud_user_cache[cache_key] = (now, user)
         return user
 
+    def _invalidate_cloud_user(self, token):
+        cache_key = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        with self._cloud_user_cache_lock:
+            self._cloud_user_cache.pop(cache_key, None)
+
     def cloud_account(self, token):
         user = self.cloud_user(token)
         identities = []
@@ -569,8 +574,31 @@ class LocalLibrary:
             "email": user.get("email"),
             "created_at": user.get("created_at"),
             "last_sign_in_at": user.get("last_sign_in_at"),
+            "password_enabled": self._cloud_required().has_password(token),
             "identities": identities,
         }
+
+    def update_cloud_password(self, token, password, nonce=None, current_password=None):
+        self._cloud_required().update_password(
+            token, password, nonce=nonce, current_password=current_password)
+        self._invalidate_cloud_user(token)
+        return self.cloud_account(token)
+
+    def unlink_cloud_identity(self, token, identity_id):
+        user = self.cloud_user(token)
+        identities = user.get("identities") or []
+        identity = next((item for item in identities if
+                         (item.get("identity_id") or item.get("id")) == identity_id), None)
+        if identity is None:
+            raise cloud_library.CloudLibraryError(
+                "sign-in connection was not found", "identity_not_found")
+        if len(identities) < 2:
+            raise cloud_library.CloudLibraryError(
+                "connect another provider before removing this sign-in method",
+                "single_identity_not_deletable")
+        self._cloud_required().unlink_identity(token, identity_id)
+        self._invalidate_cloud_user(token)
+        return self.cloud_account(token)
 
     def publish_cloud_book(self, book_id, token):
         self.require_writable()
@@ -1456,7 +1484,10 @@ def make_handler(library):
             except cloud_library.CloudAuthError as exc:
                 self._json(401, {"error": str(exc)})
             except cloud_library.CloudLibraryError as exc:
-                self._json(400, {"error": str(exc)})
+                body = {"error": str(exc)}
+                if getattr(exc, "code", None):
+                    body["code"] = exc.code
+                self._json(400, body)
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 
@@ -1470,22 +1501,34 @@ def make_handler(library):
                     return
                 if path in {"/api/cloud/auth/sign-in", "/api/cloud/auth/sign-up",
                             "/api/cloud/auth/refresh", "/api/cloud/auth/oauth-url",
-                            "/api/cloud/auth/exchange"}:
+                            "/api/cloud/auth/exchange",
+                            "/api/cloud/auth/request-password-reset",
+                            "/api/cloud/auth/resend-signup"}:
                     client = library._cloud_required()
                     payload = self._request_json()
+                    port = self.server.server_address[1]
+                    redirect_to = "http://127.0.0.1:%d/auth/callback" % port
                     if path.endswith("sign-in"):
                         result = client.sign_in(payload.get("email"), payload.get("password"))
                     elif path.endswith("sign-up"):
-                        result = client.sign_up(payload.get("email"), payload.get("password"))
+                        result = client.sign_up(
+                            payload.get("email"), payload.get("password"), redirect_to,
+                            payload.get("code_challenge"))
                     elif path.endswith("oauth-url"):
-                        port = self.server.server_address[1]
-                        redirect_to = "http://127.0.0.1:%d/auth/callback" % port
                         result = {"url": client.oauth_url(
                             payload.get("provider"), redirect_to,
                             payload.get("code_challenge"))}
                     elif path.endswith("exchange"):
                         result = client.exchange_code(
                             payload.get("code"), payload.get("code_verifier"))
+                    elif path.endswith("request-password-reset"):
+                        result = client.request_password_reset(
+                            payload.get("email"), redirect_to,
+                            payload.get("code_challenge"))
+                    elif path.endswith("resend-signup"):
+                        result = client.resend_signup(
+                            payload.get("email"), redirect_to,
+                            payload.get("code_challenge"))
                     else:
                         result = client.refresh(payload.get("refresh_token"))
                     headers = {}
@@ -1503,6 +1546,18 @@ def make_handler(library):
                     self._json(200, {"url": client.link_identity_url(
                         self._bearer(), payload.get("provider"), redirect_to,
                         payload.get("code_challenge"))})
+                    return
+                if path == "/api/cloud/auth/reauthenticate":
+                    self._json(200, library._cloud_required().reauthenticate(
+                        self._bearer()))
+                    return
+                if path == "/api/cloud/auth/update-password":
+                    payload = self._request_json()
+                    account = library.update_cloud_password(
+                        self._bearer(), payload.get("password"),
+                        nonce=payload.get("nonce"),
+                        current_password=payload.get("current_password"))
+                    self._json(200, {"account": account})
                     return
                 cloud_action = re.fullmatch(
                     r"/api/cloud/books/([a-z0-9][a-z0-9-]*)/(publish|download|state)", path)
@@ -1563,7 +1618,10 @@ def make_handler(library):
             except cloud_library.CloudAuthError as exc:
                 self._json(401, {"error": str(exc)})
             except cloud_library.CloudLibraryError as exc:
-                self._json(400, {"error": str(exc)})
+                body = {"error": str(exc)}
+                if getattr(exc, "code", None):
+                    body["code"] = exc.code
+                self._json(400, body)
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 
@@ -1571,6 +1629,12 @@ def make_handler(library):
             path = urlparse(self.path).path
             try:
                 self._require_user()
+                identity = re.fullmatch(
+                    r"/api/cloud/auth/identities/([0-9a-fA-F-]{36})", path)
+                if identity:
+                    self._json(200, {"account": library.unlink_cloud_identity(
+                        self._bearer(), identity.group(1))})
+                    return
                 cloud_download = re.fullmatch(
                     r"/api/cloud/books/([a-z0-9][a-z0-9-]*)/download", path)
                 if cloud_download:
@@ -1592,7 +1656,10 @@ def make_handler(library):
             except cloud_library.CloudAuthError as exc:
                 self._json(401, {"error": str(exc)})
             except cloud_library.CloudLibraryError as exc:
-                self._json(400, {"error": str(exc)})
+                body = {"error": str(exc)}
+                if getattr(exc, "code", None):
+                    body["code"] = exc.code
+                self._json(400, body)
             except Exception as exc:
                 self._json(500, {"error": str(exc)})
 
