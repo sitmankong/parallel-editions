@@ -213,6 +213,10 @@ tracked so a fresh checkout uses the full-publication Reader rather than the
 legacy flat JSON view. Rebuild instructions, provenance and license terms are
 documented in [`demo/README.md`](demo/README.md) and
 [`data/README.md`](data/README.md).
+For a live walkthrough, `tools/demo_showcase.py --launch` creates an isolated,
+resettable library with separate examples for EPUB import, chapter pairing,
+alignment generation and parallel reading; see the staged demo instructions in
+[`demo/README.md`](demo/README.md).
 Use `--data-dir` and `--work-dir` to keep a trial run outside the repository.
 When refinement is enabled, `report.json` records every baseline window, model
 response, validation error, score and acceptance decision for later review.

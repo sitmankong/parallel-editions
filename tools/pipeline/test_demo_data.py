@@ -3,6 +3,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 
@@ -12,6 +13,7 @@ DEMO_JOBS = ROOT / "demo" / "library" / "jobs"
 sys.path.insert(0, str(ROOT / "tools"))
 
 import app as app_mod  # noqa: E402
+import demo_showcase  # noqa: E402
 EXPECTED_BOOKS = {
     "analects",
     "tao-te-ching",
@@ -95,6 +97,76 @@ class DemoDataTests(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn("C:\\Users\\", text)
                 self.assertNotIn("/Users/", text)
+
+    def test_showcase_reset_creates_one_example_for_each_live_demo_step(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = demo_showcase.reset_showcase(Path(tmp) / "showcase")
+
+            states = {
+                path.parent.name: json.loads(path.read_text(encoding="utf-8"))
+                for path in (root / "jobs").glob("*/job.json")
+            }
+            self.assertEqual(
+                {
+                    "tao-te-ching": "awaiting_structure_review",
+                    "mdn-how-web-works": "structure_confirmed",
+                    "aesop-1840": "ready",
+                },
+                {book_id: state["status"] for book_id, state in states.items()},
+            )
+            self.assertNotIn("analects", states)
+
+            samples = root / "import-samples"
+            self.assertTrue(zipfile.is_zipfile(samples / "analects-original-en.epub"))
+            self.assertTrue(zipfile.is_zipfile(samples / "analects-translation-zh.epub"))
+
+            manifest = json.loads(
+                (root / "data" / "manifest.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(["aesop-1840"], [book["id"] for book in manifest["books"]])
+
+            tao_profile = json.loads(
+                (root / "jobs" / "tao-te-ching" / "pipeline" / "tao-te-ching"
+                 / "structure-profile.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual("draft", tao_profile["review"]["status"])
+            self.assertEqual([], tao_profile["review"]["anchors"])
+            self.assertFalse(
+                (root / "jobs" / "tao-te-ching" / "pipeline" / "tao-te-ching"
+                 / "report.json").exists()
+            )
+            self.assertFalse(
+                (root / "jobs" / "mdn-how-web-works" / "pipeline"
+                 / "mdn-how-web-works" / "report.json").exists()
+            )
+
+            for state in states.values():
+                self.assertTrue(Path(state["paths"]["source"]).is_file())
+                self.assertTrue(Path(state["paths"]["translation"]).is_file())
+
+            library = app_mod.LocalLibrary(
+                root / "jobs", root / "data", read_only=True, demo_job_root=None
+            )
+            try:
+                self.assertEqual(
+                    set(states), {book["id"] for book in library.list_books()}
+                )
+                self.assertEqual(
+                    "draft",
+                    library.detail("tao-te-ching")["profile"]["review"]["status"],
+                )
+                self.assertTrue(library.publication("aesop-1840")["entries"])
+            finally:
+                library.shutdown()
+
+    def test_showcase_reset_does_not_replace_an_unmarked_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "not-a-showcase"
+            root.mkdir()
+            (root / "keep.txt").write_text("keep", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "not a demo showcase"):
+                demo_showcase.reset_showcase(root)
+            self.assertEqual("keep", (root / "keep.txt").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -17,6 +17,31 @@ given Calibre, LaBSE and Bertalign version. The source EPUBs and generated job
 artifacts are intentionally small and contain only the public-domain or
 CC BY-SA demo selections documented in `data/README.md`.
 
+## Staged product demo
+
+Create a separate, resettable library with one example at each product stage:
+
+```powershell
+.venv\Scripts\python.exe tools\demo_showcase.py --launch `
+  --calibre "C:\Program Files\Calibre2\ebook-convert.exe" `
+  --device cuda
+```
+
+The command rebuilds `work/demo-showcase/` from the complete tracked artifacts,
+then starts the app with that library. It does not modify `demo/library/` or the
+tracked reader data. The initial presentation state is:
+
+1. **Import EPUB:** use the two Analects files written to
+   `work/demo-showcase/import-samples/`;
+2. **Pair chapters:** Tao Teh King opens in Structure Review with a draft map;
+3. **Generate alignment:** How the web works has confirmed structure and is
+   ready for **Run alignment analysis**;
+4. **Read:** Esop's Fables is complete and opens in the parallel Reader.
+
+Run the same command before another presentation to discard changes made inside
+the showcase and restore these four starting points. To prepare the library
+without starting the app, omit `--launch`.
+
 On Windows:
 
 ```powershell
