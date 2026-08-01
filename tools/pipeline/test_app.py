@@ -39,6 +39,15 @@ def structure(side):
 
 
 class AppTest(unittest.TestCase):
+    def test_reader_can_normalize_vertical_epub_layout_without_rewriting_content(self):
+        reader = (Path(__file__).parents[2] / "reader.html").read_text(
+            encoding="utf-8")
+        self.assertIn('id="pageLayout"', reader)
+        self.assertIn("layout:'auto'", reader)
+        self.assertIn("writing-mode:horizontal-tb!important", reader)
+        self.assertIn("record.sourceWritingMode=sourceWritingMode(doc)", reader)
+        self.assertIn("verticalOriginalActive()", reader)
+
     def test_packaged_user_data_paths_follow_each_operating_system(self):
         self.assertEqual(
             app_mod.user_data_root("Darwin", {}, "/Users/tester"),

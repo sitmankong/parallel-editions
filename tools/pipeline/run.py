@@ -23,6 +23,7 @@ sys.path.insert(0, HERE)
 import emit
 import evalgold
 import ingest
+import anchor_alignment
 import pairing
 import quality
 import refine as refine_mod
@@ -233,7 +234,20 @@ def main():
         zh_flat = [segment.flat_for_embed(s["text"]) for s in zh_sents]
         print("   EN %d sentences · ZH %d sentences" % (len(en_flat), len(zh_flat)))
 
-        beads = aligner.align(en_flat, zh_flat)
+        pair_anchors = anchor_alignment.for_pair(profile, pair["id"])
+        try:
+            if pair_anchors:
+                beads, anchor_audit = anchor_alignment.align(
+                    aligner, en_flat, zh_flat, en_sents, zh_sents, pair_anchors)
+                print("   %d paragraph anchor(s) · %d alignment interval(s)" %
+                      (anchor_audit["count"], len(anchor_audit["intervals"])))
+            else:
+                beads = aligner.align(en_flat, zh_flat)
+                anchor_audit = {"count": 0, "anchors": [], "intervals": [
+                    {"en": [0, len(en_sents)], "zh": [0, len(zh_sents)]}]}
+        except ValueError as exc:
+            raise SystemExit("invalid paragraph alignment anchor in %s: %s" %
+                             (pair["id"], exc))
         beads = emit.fill_gaps(beads, len(en_flat), len(zh_flat))
         scores = aligner.score_beads(beads, en_flat, zh_flat)
         refine_audit = []
@@ -241,8 +255,22 @@ def main():
             beads, scores, refine_audit = refine_alignment(
                 args, refine_client, aligner, beads, scores, en_flat, zh_flat)
 
+        beads, scores, demoted_zero_confidence = emit.demote_links_below(
+            beads, scores, 0.0, inclusive=True)
+        coverage_mode = profile["review"].get(
+            "alignment_policy", {}).get("coverage", "complete")
+        demoted_links = 0
+        if coverage_mode == "abridged":
+            beads, scores, demoted_links = emit.demote_links_below(
+                beads, scores, args.loose_below)
+            print("   abridged coverage · %d weak link(s) retained as gaps" % demoted_links)
+
         kinds = collections.Counter(
             "gap" if not e or not z else "%d:%d" % (len(e), len(z)) for e, z in beads)
+        gap_sentences = {
+            "en": sum(len(en_ids) for en_ids, zh_ids in beads if not zh_ids),
+            "zh": sum(len(zh_ids) for en_ids, zh_ids in beads if not en_ids),
+        }
         loose = sum(1 for (e, z), score in zip(beads, scores)
                     if e and z and score < args.loose_below)
         print("   %d beads · loose %d · gaps %d" %
@@ -254,14 +282,26 @@ def main():
         pending_chapters.append((pair["id"], display_title, doc))
         linked_zero = sum(1 for (en_ids, zh_ids), score in zip(beads, scores)
                           if en_ids and zh_ids and score <= 0)
+        linked_scores = [score for (en_ids, zh_ids), score in zip(beads, scores)
+                         if en_ids and zh_ids]
         chapter_report = {
             "id": pair["id"], "title": display_title,
             "sentences": {"en": len(en_sents), "zh": len(zh_sents)},
             "beads": len(beads), "loose": loose, "gaps": kinds.get("gap", 0),
+            "gap_sentences": gap_sentences,
             "alignment_types": dict(kinds),
             "score_stats": {"count": len(scores), "sum": float(sum(scores)),
                             "mean": float(sum(scores) / len(scores)) if scores else 0.0,
+                            "linked_count": len(linked_scores),
+                            "linked_sum": float(sum(linked_scores)),
+                            "linked_mean": (float(sum(linked_scores) / len(linked_scores))
+                                            if linked_scores else 0.0),
                             "linked_zero": linked_zero},
+            "alignment_anchors": anchor_audit,
+            "coverage": {"mode": coverage_mode,
+                         "demoted_zero_confidence": demoted_zero_confidence,
+                         "demoted_weak_links": demoted_links,
+                         "minimum_link_score": args.loose_below},
         }
         if refine_client:
             chapter_report["refinement"] = {
@@ -280,7 +320,8 @@ def main():
     title = args.display_title or "%s · %s" % (
         en_meta.get("title") or book_id, zh_meta.get("title") or book_id)
     alignment_quality = quality.alignment_diagnostics(
-        report_chapters, args.min_average_score, args.max_gap_rate)
+        report_chapters, args.min_average_score, args.max_gap_rate,
+        profile["review"].get("alignment_policy", {}).get("coverage", "complete"))
     report = {
         "book_id": book_id, "profile": profile_path,
         "inputs": {"en": en_structure["source"], "zh": zh_structure["source"]},

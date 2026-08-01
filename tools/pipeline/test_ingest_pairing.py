@@ -197,6 +197,27 @@ class IngestPairingTest(unittest.TestCase):
         self.assertEqual(ingest.classify_title("第二卷序言"), ("section", None))
         self.assertEqual(ingest.classify_title("译后记"), ("section", None))
 
+    def test_mapped_spine_fallback_is_an_explicit_body_decision(self):
+        en = self.structure("en", range(1, 2))
+        zh = {"source": {"sha256": "zh-hash"}, "sections": [{
+            "id": "zh-spine-0001", "title": "第一章",
+            "unit_type": "section", "number": 1, "part_number": None,
+            "char_count": 900, "blocks": [], "origin": "spine",
+            "requires_review": True,
+        }]}
+        review = {"status": "reviewed", "anchors": [{
+            "en": ["en-s0001"], "zh": ["zh-spine-0001"],
+            "role": "first-last",
+        }]}
+
+        profile = pairing.build_profile(en, zh, review=review)
+
+        self.assertEqual(profile["review"]["included"]["zh"], ["zh-spine-0001"])
+        self.assertNotIn(
+            "unreviewed-spine-content",
+            [item["code"] for item in profile["diagnostics"]["blockers"]])
+        self.assertTrue(profile["diagnostics"]["publishable"])
+
     @staticmethod
     def structure(side, numbers, prefix=0, ratios=None):
         sections = []
@@ -469,10 +490,72 @@ class IngestPairingTest(unittest.TestCase):
     def test_alignment_quality_gate(self):
         chapters = [{"beads": 100, "gaps": 2,
                      "score_stats": {"count": 100, "sum": 78.0, "linked_zero": 0}}]
-        self.assertTrue(quality.alignment_diagnostics(chapters)["publishable"])
+        diagnostics = quality.alignment_diagnostics(chapters)
+        self.assertTrue(diagnostics["publishable"])
+        self.assertEqual(diagnostics["score_basis"], "linked-beads-only")
         chapters[0]["gaps"] = 3
         self.assertIn("excessive-gaps",
                       [b["code"] for b in quality.alignment_diagnostics(chapters)["blockers"]])
+
+    def test_alignment_score_does_not_count_gaps_twice(self):
+        chapters = [{"beads": 100, "gaps": 25,
+                     "score_stats": {"count": 100, "sum": 60.0,
+                                     "linked_count": 75, "linked_sum": 60.0,
+                                     "linked_zero": 0}}]
+        diagnostics = quality.alignment_diagnostics(chapters, max_gap_rate=0.30)
+        self.assertTrue(diagnostics["publishable"])
+        self.assertEqual(diagnostics["average_score"], 0.8)
+        self.assertEqual(diagnostics["all_bead_average_score"], 0.6)
+
+    def test_alignment_gap_rate_uses_sentence_units_not_beads(self):
+        chapters = [{
+            "beads": 7888, "gaps": 344,
+            "sentences": {"en": 8506, "zh": 9771},
+            "gap_sentences": {"en": 20, "zh": 324},
+            "score_stats": {"count": 7888, "sum": 5866.0,
+                            "linked_count": 7544, "linked_sum": 5866.0,
+                            "linked_zero": 0},
+        }]
+        diagnostics = quality.alignment_diagnostics(chapters)
+        self.assertTrue(diagnostics["publishable"])
+        self.assertEqual(diagnostics["gap_rate"], 0.0188)
+        self.assertEqual(diagnostics["gap_bead_rate"], 0.0436)
+        self.assertEqual(diagnostics["sentence_gap_rates"],
+                         {"en": 0.0024, "zh": 0.0332})
+        self.assertEqual(diagnostics["gap_rate_basis"], "unpaired-sentence-units")
+
+    def test_reviewed_abridgment_warns_about_gaps_but_keeps_link_gate(self):
+        chapters = [{"beads": 100, "gaps": 40,
+                     "score_stats": {"count": 100, "sum": 48.0,
+                                     "linked_count": 60, "linked_sum": 48.0,
+                                     "linked_zero": 0}}]
+        diagnostics = quality.alignment_diagnostics(
+            chapters, coverage_mode="abridged")
+        self.assertTrue(diagnostics["publishable"])
+        self.assertEqual([warning["code"] for warning in diagnostics["warnings"]],
+                         ["excessive-gaps"])
+
+        chapters[0]["score_stats"]["linked_sum"] = 30.0
+        blocked = quality.alignment_diagnostics(chapters, coverage_mode="abridged")
+        self.assertIn("low-average-score",
+                      [item["code"] for item in blocked["blockers"]])
+
+    def test_abridged_mode_demotes_weak_links_without_losing_text(self):
+        beads = [([0], [0]), ([1, 2], [1]), ([3], [])]
+        demoted, scores, count = emit.demote_links_below(beads, [0.9, 0.4, 0.0], 0.55)
+        self.assertEqual(count, 1)
+        self.assertEqual(demoted,
+                         [([0], [0]), ([1, 2], []), ([], [1]), ([3], [])])
+        self.assertEqual(scores, [0.9, 0.0, 0.0, 0.0])
+
+    def test_nonpositive_links_are_demoted_inclusively(self):
+        beads = [([0], [0]), ([1], [1]), ([2], [2])]
+        demoted, scores, count = emit.demote_links_below(
+            beads, [0.8, 0.0, -0.1], 0.0, inclusive=True)
+        self.assertEqual(count, 2)
+        self.assertEqual(demoted,
+                         [([0], [0]), ([1], []), ([], [1]), ([2], []), ([], [2])])
+        self.assertEqual(scores, [0.8, 0.0, 0.0, 0.0, 0.0])
 
     def test_structure_llm_retries_and_rejects_unknown_ids(self):
         def section(section_id, title):

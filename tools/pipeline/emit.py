@@ -44,6 +44,27 @@ def fill_gaps(beads, src_num, tgt_num):
     while nx_t < tgt_num: out.append(([], [nx_t])); nx_t += 1
     return out
 
+
+def demote_links_below(beads, scores, minimum, inclusive=False):
+    """Turn unreliable links into explicit, lossless gaps.
+
+    This is useful for an explicitly reviewed abridged edition: retaining both
+    texts as unpaired content is safer than presenting a weak semantic match as
+    a translation. The two one-sided beads preserve reconstruction order.
+    """
+    out, out_scores, demoted = [], [], 0
+    for (en_indices, zh_indices), score in zip(beads, scores):
+        below = score <= minimum if inclusive else score < minimum
+        if en_indices and zh_indices and below:
+            out.append((list(en_indices), []))
+            out.append(([], list(zh_indices)))
+            out_scores.extend((0.0, 0.0))
+            demoted += 1
+        else:
+            out.append((list(en_indices), list(zh_indices)))
+            out_scores.append(score)
+    return out, out_scores, demoted
+
 def bead_text(sents, idxs):
     return "".join(sents[k]["sep"] + sents[k]["text"] for k in idxs)
 

@@ -196,10 +196,25 @@ sections, exclusions, no-counterpart sections, derived pairs and diagnostics. Us
 to rebuild it as a draft; add `--structure-llm` if numbering cannot pair all
 sections inside reviewed anchor intervals.
 
+For editions whose internal chapter boundaries differ, an optional
+`review.alignment_anchors` list can constrain sentence alignment inside a
+reviewed pair. Each entry identifies a `pair_id` and corresponding OEB paragraph
+locators (`href` plus `position`) on both sides. The pipeline resolves these to
+sentence boundaries and runs Bertalign independently between consecutive
+anchors. These paragraph anchors are preserved by Structure Review; its reader
+selection UI is intentionally deferred until the interval behaviour has been
+validated on real mismatched editions.
+
+An explicitly reviewed abridged translation can set
+`review.alignment_policy.coverage` to `abridged`. In that mode links below
+`--loose-below` are emitted as visible one-sided gaps instead of questionable
+translation pairs, and excessive coverage gaps are reported as a warning.
+Linked-bead quality and zero-confidence checks still block publication.
+
 Unreviewed structure, incomplete body coverage, zero-confidence structure
 pairs, a fixed non-zero chapter-number offset, or abnormal cross-edition length
 ratios block publishing. Sentence alignment is also staged until its overall
-gap rate is at most 2% and mean score is at least 0.75 (configurable with
+unpaired sentence-unit rate is at most 2% and mean linked-bead score is at least 0.75 (configurable with
 `--max-gap-rate` and `--min-average-score`). A blocked run still writes an
 auditable `report.json`, but does not update reader chapters or the manifest.
 

@@ -7,10 +7,13 @@ import os
 import re
 import statistics
 
+import anchor_alignment
+
 
 PROFILE_SCHEMA_VERSION = 2
 REVIEW_STATUSES = {"draft", "reviewed"}
 ANCHOR_ROLES = {"first", "anchor", "last", "first-last"}
+ALIGNMENT_COVERAGE_MODES = {"complete", "abridged"}
 
 
 def opening_preview(section, max_chars=420, max_sentences=3):
@@ -77,9 +80,16 @@ def normalize_review(review=None):
     status = review.get("status", "draft")
     if status not in REVIEW_STATUSES:
         raise ValueError("review.status must be 'draft' or 'reviewed'")
+    policy = review.get("alignment_policy") or {}
+    coverage = policy.get("coverage", "complete")
+    if coverage not in ALIGNMENT_COVERAGE_MODES:
+        raise ValueError("review.alignment_policy.coverage must be 'complete' or 'abridged'")
     normalized = {
         "status": status,
         "anchors": [],
+        "alignment_anchors": anchor_alignment.normalize_anchors(
+            review.get("alignment_anchors")),
+        "alignment_policy": {"coverage": coverage},
         "included": _side_map(review.get("included")),
         "excluded": _side_map(review.get("excluded")),
         "no_counterpart": _side_map(review.get("no_counterpart")),
@@ -122,11 +132,16 @@ def _validate_review(review, en_structure, zh_structure):
     # when an older/stale review client omits the newer `included` field.
     for side in ("en", "zh"):
         detected = {s["id"] for s in _chapters(structures[side])}
+        requires_explicit_review = {
+            s["id"] for s in structures[side]["sections"]
+            if s.get("requires_review")
+        }
         anchored = [section_id for anchor in review["anchors"]
                     for section_id in anchor[side]]
         review["included"][side].extend(
             section_id for section_id in anchored
-            if section_id in all_ids[side] and section_id not in detected
+            if section_id in all_ids[side]
+            and (section_id not in detected or section_id in requires_explicit_review)
             and section_id not in review["included"][side])
     candidate_ids = {
         side: {s["id"] for s in _body_candidates(structures[side], side, review)}
@@ -537,6 +552,11 @@ def build_profile(en_structure, zh_structure, client=None, review=None):
     used, en_lookup = set(), {s["id"]: s for s in candidates["en"]}
     for pair in raw:
         pair["id"] = _pair_id(en_lookup[pair["en"][0]], used)
+    unknown_alignment_pairs = sorted(
+        {anchor["pair_id"] for anchor in review["alignment_anchors"]} - used)
+    if unknown_alignment_pairs:
+        raise ValueError("alignment anchors refer to unknown pair id(s): %s" %
+                         ", ".join(unknown_alignment_pairs))
     validate_pairs(raw, en_structure, zh_structure, review)
     profile = {
         "schema_version": PROFILE_SCHEMA_VERSION,
