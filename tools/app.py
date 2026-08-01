@@ -677,7 +677,14 @@ class LocalLibrary:
         self.require_writable()
         state = self.store.get(book_id)
         package = self.content_packages.build(state, self._manifest_book(book_id))
-        record = self._cloud_required().publish(token, package)
+        client = self._cloud_required()
+        record = client.publish(token, package)
+        reviews = self.alignment_reviews(book_id)
+        if any(item.get("decision") in {"confirmed", "flagged"}
+               for item in reviews.get("items", [])):
+            client.save_state(
+                token, book_id, "alignment-reviews",
+                self._cloud_alignment_review_value(reviews), "publisher")
         self.store.update(book_id, cloud={
             "version": record["current_version"],
             "object_path": record["object_path"],
@@ -1365,7 +1372,22 @@ class LocalLibrary:
                 counts[item["decision"]] += 1
             else:
                 counts["remaining"] += 1
-        return {"schema_version": 1, "book_id": book_id, "counts": counts, "items": items}
+        return {"schema_version": 1, "book_id": book_id,
+                "updated_at": ledger.get("updated_at"),
+                "counts": counts, "items": items}
+
+    @staticmethod
+    def _cloud_alignment_review_value(reviews):
+        return {
+            "schema_version": 1,
+            "updated_at": reviews.get("updated_at"),
+            "decisions": [{
+                "entry_id": item["entry_id"],
+                "bead_id": item["bead_id"],
+                "fingerprint": item["fingerprint"],
+                "decision": item.get("decision") or "unreviewed",
+            } for item in reviews.get("items", [])],
+        }
 
     def review_alignment(self, book_id, entry_id, bead_id, decision):
         self.require_writable()

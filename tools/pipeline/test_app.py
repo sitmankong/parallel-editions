@@ -643,6 +643,74 @@ class AppTest(unittest.TestCase):
                 restarted.review_alignment(
                     book_id, "chapter-1", "a0", "maybe")
 
+    def test_publish_cloud_book_syncs_existing_alignment_reviews(self):
+        class Cloud:
+            def __init__(self):
+                self.saved_state = None
+
+            def publish(self, token, package):
+                self.published = (token, package)
+                return {
+                    "current_version": "a" * 64,
+                    "object_path": "account/review-book/a.pebook",
+                    "size_bytes": 123,
+                }
+
+            def save_state(self, token, book_id, state_key, value, device_id):
+                self.saved_state = (
+                    token, book_id, state_key, value, device_id)
+                return {"state_key": state_key, "value": value}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, data_dir = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
+            cloud = Cloud()
+            library = app_mod.LocalLibrary(root, data_dir, cloud=cloud)
+            book_id = "review-book"
+            library.store.save({
+                "schema_version": 1, "id": book_id, "title": "Review Book",
+                "status": "ready", "created_at": app_mod.utc_now(),
+                "progress": {}, "log": [],
+            })
+            emit.upsert_book_manifest(
+                book_id, "Review Book", "English", "Chinese",
+                [{"id": "chapter-1", "title": "Chapter 1",
+                  "file": book_id + "/chapter-1.json"}], data_dir)
+            emit.write_chapter(book_id, "chapter-1", {
+                "meta": {}, "beads": [{
+                    "id": "a0", "conf": "loose", "score": 0.42,
+                    "en": "A doubtful match.", "zh": "一個可疑的配對。",
+                }],
+            }, data_dir)
+            library.review_alignment(
+                book_id, "chapter-1", "a0", "confirmed")
+            package = {"path": "/tmp/book.pebook", "version": "a" * 64,
+                       "size_bytes": 123, "book": {"id": book_id}}
+
+            with mock.patch.object(library.content_packages, "build",
+                                   return_value=package):
+                library.publish_cloud_book(book_id, "access-token")
+
+        self.assertEqual(cloud.published, ("access-token", package))
+        token, saved_book, state_key, value, device_id = cloud.saved_state
+        self.assertEqual((token, saved_book, state_key, device_id), (
+            "access-token", book_id, "alignment-reviews", "publisher"))
+        self.assertEqual(value["schema_version"], 1)
+        self.assertEqual(value["decisions"], [{
+            "entry_id": "chapter-1", "bead_id": "a0",
+            "fingerprint": mock.ANY, "decision": "confirmed",
+        }])
+
+    def test_reader_backfills_missing_cloud_review_state(self):
+        reader = (Path(__file__).parents[2] / "reader.html").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "if(!remote){if(hasLocalDecisions)saveReviewsToCloud(reviewState);return}",
+            reader)
+        self.assertIn("const bookId=book.id,timerKey=`${bookId}:${key}`", reader)
+        self.assertIn(
+            "saveCloudState('alignment-reviews',{schema_version:1,updated_at:updatedAt,decisions},0)",
+            reader)
+
     def test_alignment_corrections_preserve_text_and_replace_review_candidates(self):
         with tempfile.TemporaryDirectory() as tmp:
             root, data_dir = os.path.join(tmp, "jobs"), os.path.join(tmp, "data")
