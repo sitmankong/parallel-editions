@@ -12,8 +12,8 @@ This is content synchronization rather than folder replication:
 - a ready book is packaged as an immutable `.pebook` reader artifact;
 - the SHA-256 package digest is its version identifier;
 - another device verifies that digest before installing the package;
-- appearance, reading position and alignment-review decisions synchronize as
-  small database records;
+- appearance, reading position, alignment-review decisions and manual alignment
+  corrections synchronize as small database records;
 - an unavailable cloud never prevents an already-downloaded book from opening.
 
 The current package builder enforces a 48 MiB ceiling so a package remains below
@@ -135,6 +135,15 @@ Authentication sessions live in that local app's browser storage. The Python
 Core receives a bearer token for individual cloud requests, forwards it to
 Supabase, and never stores a password or service credential. Refresh tokens are
 renewed through Supabase Auth when needed.
+
+Manual corrections use the existing `cloud_reader_state` row with the
+`alignment-corrections` key. The value is a schema-versioned snapshot of the
+local correction ledger, not a replacement reader package. Each corrected
+section includes its baseline fingerprint, so another device rejects stale
+annotations instead of applying them to a different publication version. When
+the cloud row is absent, opening the reader backfills existing local corrections;
+when a newer cloud snapshot is present, it is validated in full and installed
+atomically before review decisions are restored.
 
 ## Free-plan operational notes
 

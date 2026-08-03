@@ -679,6 +679,11 @@ class LocalLibrary:
         package = self.content_packages.build(state, self._manifest_book(book_id))
         client = self._cloud_required()
         record = client.publish(token, package)
+        corrections = self.alignment_corrections(book_id)
+        if corrections.get("entries") or corrections.get("updated_at"):
+            client.save_state(
+                token, book_id, "alignment-corrections",
+                self._cloud_alignment_correction_value(corrections), "publisher")
         reviews = self.alignment_reviews(book_id)
         if any(item.get("decision") in {"confirmed", "flagged"}
                for item in reviews.get("items", [])):
@@ -1080,6 +1085,117 @@ class LocalLibrary:
         if ledger.get("book_id") != book_id or not isinstance(ledger.get("entries"), dict):
             raise ValueError("invalid alignment correction ledger")
         return ledger
+
+    @staticmethod
+    def _validated_cloud_timestamp(value):
+        if not isinstance(value, str) or len(value) > 80:
+            raise ValueError("cloud alignment correction timestamp is invalid")
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("cloud alignment correction timestamp is invalid") from exc
+        if parsed.tzinfo is None:
+            raise ValueError("cloud alignment correction timestamp must include a timezone")
+        return value
+
+    def alignment_corrections(self, book_id):
+        """Return a portable snapshot without exposing local paths or generated files."""
+        with self._corrections_lock:
+            ledger = self._load_alignment_correction_ledger(book_id)
+            entries = []
+            for relative, correction in ledger["entries"].items():
+                entry_id = correction.get("entry_id")
+                if not isinstance(entry_id, str) or not entry_id:
+                    continue
+                try:
+                    current_relative, document = self._alignment_source(book_id, entry_id)
+                except (KeyError, OSError, ValueError):
+                    continue
+                baseline = document.get("beads", [])
+                if (current_relative != relative
+                        or correction.get("baseline_fingerprint")
+                        != self._beads_fingerprint(baseline)
+                        or not isinstance(correction.get("beads"), list)):
+                    continue
+                beads = [{"en": bead.get("en", ""), "zh": bead.get("zh", "")}
+                         for bead in correction["beads"]]
+                try:
+                    self._validated_correction_beads(baseline, baseline, beads)
+                except ValueError:
+                    continue
+                entries.append({
+                    "entry_id": entry_id,
+                    "baseline_fingerprint": correction["baseline_fingerprint"],
+                    "beads": beads,
+                    "updated_at": correction.get("updated_at"),
+                })
+        entries.sort(key=lambda item: item["entry_id"])
+        return {"schema_version": 1, "book_id": book_id,
+                "updated_at": ledger.get("updated_at"), "entries": entries}
+
+    @staticmethod
+    def _cloud_alignment_correction_value(corrections):
+        return {
+            "schema_version": 1,
+            "updated_at": corrections.get("updated_at"),
+            "entries": [{
+                "entry_id": item["entry_id"],
+                "baseline_fingerprint": item["baseline_fingerprint"],
+                "beads": [{"en": bead["en"], "zh": bead["zh"]}
+                          for bead in item.get("beads", [])],
+                "updated_at": item.get("updated_at"),
+            } for item in corrections.get("entries", [])],
+        }
+
+    def replace_alignment_corrections(self, book_id, snapshot, cloud_updated_at,
+                                      expected_local_updated_at=None,
+                                      check_local_version=False):
+        """Atomically install a newer cloud snapshot after validating every entry."""
+        self.require_writable()
+        if not isinstance(snapshot, dict) or snapshot.get("schema_version") != 1:
+            raise ValueError("unsupported cloud alignment correction schema")
+        proposed_entries = snapshot.get("entries")
+        if not isinstance(proposed_entries, list) or len(proposed_entries) > 5000:
+            raise ValueError("cloud alignment corrections must be a bounded list")
+        applied_at = self._validated_cloud_timestamp(cloud_updated_at)
+        replacements, seen = {}, set()
+        for item in proposed_entries:
+            if not isinstance(item, dict):
+                raise ValueError("each cloud alignment correction must be an object")
+            entry_id = item.get("entry_id")
+            if not isinstance(entry_id, str) or not entry_id or entry_id in seen:
+                raise ValueError("cloud alignment correction entry ids must be unique")
+            seen.add(entry_id)
+            relative, document = self._alignment_source(book_id, entry_id)
+            baseline = document.get("beads", [])
+            baseline_fingerprint = self._beads_fingerprint(baseline)
+            if item.get("baseline_fingerprint") != baseline_fingerprint:
+                raise ValueError(
+                    "cloud alignment correction does not match this publication version")
+            beads = self._validated_correction_beads(
+                baseline, baseline, item.get("beads"))
+            if relative in replacements:
+                raise ValueError(
+                    "cloud alignment corrections target the same section more than once")
+            replacements[relative] = {
+                "entry_id": entry_id,
+                "baseline_fingerprint": baseline_fingerprint,
+                "beads": beads,
+                "updated_at": applied_at,
+            }
+        with self._corrections_lock:
+            current = self._load_alignment_correction_ledger(book_id)
+            if (check_local_version
+                    and current.get("updated_at") != expected_local_updated_at):
+                raise ValueError(
+                    "alignment changed while cloud corrections were being restored")
+            atomic_json(self._alignment_correction_path(book_id), {
+                "schema_version": 1,
+                "book_id": book_id,
+                "entries": replacements,
+                "updated_at": applied_at,
+            })
+        return self.alignment_corrections(book_id)
 
     @staticmethod
     def _beads_fingerprint(beads):
@@ -1793,6 +1909,9 @@ def make_handler(library):
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/alignment-reviews", path):
                     book_id = path.split("/")[3]
                     self._json(200, library.alignment_reviews(book_id))
+                elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/alignment-corrections", path):
+                    book_id = path.split("/")[3]
+                    self._json(200, library.alignment_corrections(book_id))
                 elif re.fullmatch(r"/api/books/[a-z0-9][a-z0-9-]*/alignment-document", path):
                     book_id = path.split("/")[3]
                     entry_id = parse_qs(parsed.query).get("entry", [""])[0]
@@ -1935,6 +2054,15 @@ def make_handler(library):
                         correction_match.group(1), payload.get("entry_id"),
                         payload.get("beads"), payload.get("effective_fingerprint"),
                         bool(payload.get("reset"))))
+                    return
+                correction_sync_match = re.fullmatch(
+                    r"/api/books/([a-z0-9][a-z0-9-]*)/alignment-corrections/sync", path)
+                if correction_sync_match:
+                    payload = self._request_json()
+                    self._json(200, library.replace_alignment_corrections(
+                        correction_sync_match.group(1), payload.get("snapshot"),
+                        payload.get("cloud_updated_at"),
+                        payload.get("expected_local_updated_at"), True))
                     return
                 correction_preview_match = re.fullmatch(
                     r"/api/books/([a-z0-9][a-z0-9-]*)/alignment-corrections/preview",

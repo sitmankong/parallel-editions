@@ -647,6 +647,7 @@ class AppTest(unittest.TestCase):
         class Cloud:
             def __init__(self):
                 self.saved_state = None
+                self.saved_states = []
 
             def publish(self, token, package):
                 self.published = (token, package)
@@ -659,6 +660,7 @@ class AppTest(unittest.TestCase):
             def save_state(self, token, book_id, state_key, value, device_id):
                 self.saved_state = (
                     token, book_id, state_key, value, device_id)
+                self.saved_states.append(self.saved_state)
                 return {"state_key": state_key, "value": value}
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -681,6 +683,11 @@ class AppTest(unittest.TestCase):
                     "en": "A doubtful match.", "zh": "一個可疑的配對。",
                 }],
             }, data_dir)
+            current = library.alignment_document(book_id, "chapter-1")
+            library.save_alignment_correction(
+                book_id, "chapter-1", [{
+                    "en": "A doubtful match.", "zh": "一個可疑的配對。",
+                }], current["effective_fingerprint"])
             library.review_alignment(
                 book_id, "chapter-1", "a0", "confirmed")
             package = {"path": "/tmp/book.pebook", "version": "a" * 64,
@@ -691,6 +698,11 @@ class AppTest(unittest.TestCase):
                 library.publish_cloud_book(book_id, "access-token")
 
         self.assertEqual(cloud.published, ("access-token", package))
+        self.assertEqual([item[2] for item in cloud.saved_states], [
+            "alignment-corrections", "alignment-reviews"])
+        correction_value = cloud.saved_states[0][3]
+        self.assertEqual(correction_value["schema_version"], 1)
+        self.assertEqual(correction_value["entries"][0]["entry_id"], "chapter-1")
         token, saved_book, state_key, value, device_id = cloud.saved_state
         self.assertEqual((token, saved_book, state_key, device_id), (
             "access-token", book_id, "alignment-reviews", "publisher"))
@@ -710,6 +722,21 @@ class AppTest(unittest.TestCase):
         self.assertIn(
             "saveCloudState('alignment-reviews',{schema_version:1,updated_at:updatedAt,decisions},0)",
             reader)
+
+    def test_reader_syncs_manual_alignment_corrections_before_reviews(self):
+        reader = (Path(__file__).parents[2] / "reader.html").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "if(dirty){void saveCorrectionsToCloud(local);return false}",
+            reader)
+        self.assertIn("ptr:corrections-dirty:${bookId}", reader)
+        self.assertIn("/alignment-corrections/sync`,{snapshot:remote.value", reader)
+        self.assertIn("expected_local_updated_at:local.updated_at??null", reader)
+        self.assertLess(
+            reader.index("correctionsChanged=await restoreCloudCorrections(result)"),
+            reader.index("await restoreCloudReviews(result)",
+                         reader.index("async function restoreCloudState")))
+        self.assertIn("Manual alignment sync skipped", reader)
 
     def test_alignment_corrections_preserve_text_and_replace_review_candidates(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -753,6 +780,93 @@ class AppTest(unittest.TestCase):
                 corrected["effective_fingerprint"], reset=True)
             self.assertFalse(reset["corrected"])
             self.assertEqual(["a0", "a1"], [item["id"] for item in reset["beads"]])
+
+    def test_alignment_correction_snapshot_round_trips_farewell_example(self):
+        english_first = " The others were shouting."
+        english_second = (
+            " “There is good hunting. You would like the people and though it is "
+            "cold it is clear and dry. You could stay with my family. My father is "
+            "a famous hunter.”")
+        chinese_first = "其他人七嘴八舌爭論：「是個打獵的好地方。"
+        chinese_second = (
+            "雖說那裡有點冷，但空氣清新乾燥，而且你會喜歡當地人。"
+            "你可以去住我家。我爸是個知名的獵人。」")
+        baseline = [
+            {"id": "a113", "conf": "loose", "score": 0.505,
+             "en": english_first, "zh": chinese_first},
+            {"id": "a114", "conf": "gold", "score": 0.737,
+             "en": english_second, "zh": chinese_second},
+        ]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = app_mod.LocalLibrary(
+                os.path.join(tmp, "windows-jobs"), os.path.join(tmp, "windows-data"))
+            target = app_mod.LocalLibrary(
+                os.path.join(tmp, "mac-jobs"), os.path.join(tmp, "mac-data"))
+            for library in (source, target):
+                emit.upsert_book_manifest(
+                    "farewell", "A Farewell to Arms", "English", "Chinese",
+                    [{"id": "book-one", "title": "BOOK ONE",
+                      "file": "farewell/book-one.json"}], library.data_dir)
+                emit.write_chapter(
+                    "farewell", "book-one", {"meta": {}, "beads": baseline},
+                    library.data_dir)
+
+            original = source.alignment_document("farewell", "book-one")
+            hunting_end = english_second.index(". ") + 1
+            source.save_alignment_correction("farewell", "book-one", [
+                {"en": english_first + english_second[:hunting_end],
+                 "zh": chinese_first},
+                {"en": english_second[hunting_end:], "zh": chinese_second},
+            ], original["effective_fingerprint"])
+
+            snapshot = source.alignment_corrections("farewell")
+            restored = target.replace_alignment_corrections(
+                "farewell", app_mod.LocalLibrary._cloud_alignment_correction_value(
+                    snapshot), "2026-08-03T12:34:56+00:00", None, True)
+            effective = target.alignment_document("farewell", "book-one")
+
+            self.assertEqual(restored["updated_at"], "2026-08-03T12:34:56+00:00")
+            self.assertTrue(effective["corrected"])
+            self.assertEqual(effective["beads"][0]["en"],
+                             " The others were shouting. “There is good hunting.")
+            self.assertEqual(effective["beads"][0]["zh"], chinese_first)
+            self.assertEqual("".join(item["en"] for item in effective["beads"]),
+                             english_first + english_second)
+            self.assertEqual("".join(item["zh"] for item in effective["beads"]),
+                             chinese_first + chinese_second)
+
+            with self.assertRaisesRegex(ValueError, "changed while cloud"):
+                target.replace_alignment_corrections(
+                    "farewell", {"schema_version": 1, "entries": []},
+                    "2026-08-03T12:35:00Z", None, True)
+            target.replace_alignment_corrections(
+                "farewell", {"schema_version": 1, "entries": []},
+                "2026-08-03T12:35:56Z", restored["updated_at"], True)
+            self.assertFalse(target.alignment_document(
+                "farewell", "book-one")["corrected"])
+
+    def test_cloud_alignment_correction_rejects_stale_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            library = app_mod.LocalLibrary(
+                os.path.join(tmp, "jobs"), os.path.join(tmp, "data"))
+            emit.upsert_book_manifest(
+                "stale", "Stale", "English", "Chinese",
+                [{"id": "one", "title": "One", "file": "stale/one.json"}],
+                library.data_dir)
+            emit.write_chapter("stale", "one", {"meta": {}, "beads": [{
+                "id": "a0", "conf": "gold", "score": 1,
+                "en": "Current text.", "zh": "目前文字。",
+            }]}, library.data_dir)
+            snapshot = {"schema_version": 1, "entries": [{
+                "entry_id": "one", "baseline_fingerprint": "0" * 64,
+                "beads": [{"en": "Old text.", "zh": "舊文字。"}],
+            }]}
+
+            with self.assertRaisesRegex(ValueError, "publication version"):
+                library.replace_alignment_corrections(
+                    "stale", snapshot, "2026-08-03T12:34:56+00:00")
+            self.assertFalse(library.alignment_document("stale", "one")["corrected"])
 
     def test_block_annotations_include_exact_bead_ranges(self):
         blocks = [{"type": "paragraph", "text": "First. Second."}]

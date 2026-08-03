@@ -92,8 +92,8 @@ The optional Cloud Content Library provides a Kindle-style alternative to
 folder replication. A finished bilingual publication is uploaded once as an
 immutable reader package; signed-in devices see its catalog entry and download
 the content only when requested. Downloaded books remain available offline,
-while reading position, appearance and alignment-review decisions synchronize
-as small records.
+while reading position, appearance, alignment-review decisions and manual
+alignment corrections synchronize as small records.
 
 Original EPUBs, normalization output, model artifacts and alignment logs are
 not uploaded. Existing local-only and Syncthing modes continue to work when no
@@ -129,6 +129,13 @@ under the active job root. The default location is
 alignment JSON, and content fingerprints prevent stale decisions from being
 applied after an alignment changes. Read-only devices display synchronized
 decisions but cannot confirm, flag, or undo them.
+
+Inline alignment edits are stored separately under `.alignment-corrections/`
+and synchronize through the Cloud Content Library as a versioned ledger. The
+cloud record contains only corrected bilingual groups plus a fingerprint of the
+immutable baseline; it does not upload EPUBs, pipeline output or local paths.
+A device applies a newer ledger only when that fingerprint matches its installed
+publication, and a synchronized reset restores the generated alignment.
 
 ## Pipeline CLI
 
