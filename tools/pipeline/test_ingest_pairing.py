@@ -46,7 +46,8 @@ class IngestPairingTest(unittest.TestCase):
             executable.touch(mode=0o755)
             with mock.patch.object(ingest.shutil, "which", return_value=None), \
                     mock.patch.dict(ingest.os.environ, {"ProgramFiles": tmp}, clear=True):
-                self.assertEqual(ingest.find_calibre(), str(executable.resolve()))
+                actual = Path(ingest.find_calibre())
+                self.assertTrue(actual.samefile(executable))
 
     def make_oeb(self, root, title, lang, headings):
         root = Path(root); root.mkdir()
